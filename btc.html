@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>برنامج إشارة البيتكوين — نسخة مستقلة</title>
+<style>
+:root{--bg:#111418;--card:#1b2027;--txt:#f2f4f7;--mut:#a7b0bc;--line:#333b46;--green:#1d9e57;--red:#d64545;--yellow:#d9a514;--grey:#6b7480}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;padding:12px;max-width:640px;margin-inline:auto}
+h1{font-size:20px;margin:4px 0 2px}.sub{color:var(--mut);font-size:13px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.decision{text-align:center;padding:22px 10px;border-radius:16px;border:2px solid var(--grey)}
+.decision .word{font-size:44px;font-weight:800;line-height:1.1}
+.decision .why{font-size:15px;margin-top:6px}
+.d-buy{background:#0e2e1c;border-color:var(--green)}.d-buy .word{color:#3ddc84}
+.d-sell{background:#331416;border-color:var(--red)}.d-sell .word{color:#ff7b72}
+.d-wait{background:#33290c;border-color:var(--yellow)}.d-wait .word{color:#ffd54d}
+.d-near{background:#3a2408;border-color:#e07b1f}.d-near .word{color:#ffb15e;font-size:34px}
+.d-grey{background:#22262c;border-color:var(--grey)}.d-grey .word{color:#c7ced8}
+.price{font-size:30px;font-weight:700;text-align:center;margin-top:10px}
+.meta{text-align:center;color:var(--mut);font-size:13px;margin-top:4px;line-height:1.7}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv{background:#141920;border:1px solid var(--line);border-radius:10px;padding:9px}
+.kv .k{color:var(--mut);font-size:12px}.kv .v{font-size:17px;font-weight:700;margin-top:2px}
+.cond{display:flex;justify-content:space-between;padding:8px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.cond:last-child{border-bottom:none}.yes{color:#3ddc84;font-weight:700}.no{color:#ff7b72;font-weight:700}
+.ladder div{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;margin-bottom:5px;font-size:15px}
+.res{background:#331416;border:1px solid var(--red)}.sup{background:#0e2e1c;border:1px solid var(--green)}
+.now{background:#26303d;border:1px solid #7d8aa0;font-weight:800}
+label{font-size:13px;color:var(--mut);display:block;margin:8px 0 3px}
+input,select{width:100%;padding:10px;border-radius:9px;border:1px solid var(--line);background:#10141a;color:var(--txt);font-size:16px}
+.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+button{width:100%;padding:13px;border:none;border-radius:11px;background:#2563eb;color:#fff;font-size:16px;font-weight:700;margin-top:12px}
+button.alt{background:#2a333f}
+.switch{display:flex;justify-content:space-between;align-items:center;font-size:16px}
+.switch input{width:26px;height:26px}
+.warn{color:#ffd54d;font-size:13px;margin-top:6px;line-height:1.6}
+.zone-alert{margin-top:10px;padding:12px;border-radius:11px;font-size:16px;font-weight:700;line-height:1.7;text-align:center}
+.za-buy{background:#0e2e1c;border:2px solid var(--green);color:#3ddc84}
+.za-sell{background:#331416;border:2px solid var(--red);color:#ff7b72}
+.conf{padding:11px;border-radius:11px;margin-bottom:8px;line-height:1.8;font-size:15px}
+.conf .head{font-weight:800;font-size:17px}
+.conf-res{background:#331416;border:2px solid var(--red)}
+.conf-sup{background:#0e2e1c;border:2px solid var(--green)}
+.opinion{border-width:2px}
+.opinion .verdict{font-size:25px;font-weight:800;line-height:1.35;margin-bottom:8px}
+.op-buy{border-color:var(--green)}.op-buy .verdict{color:#3ddc84}
+.op-sell{border-color:var(--red)}.op-sell .verdict{color:#ff7b72}
+.op-neutral{border-color:var(--yellow)}.op-neutral .verdict{color:#ffd54d}
+.factor{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:15px;line-height:1.6}
+.factor:last-of-type{border-bottom:none}
+.factor .state{font-weight:800;white-space:nowrap}
+.zone-line{padding:10px;border-radius:10px;margin-bottom:8px;line-height:1.75;font-size:15px}
+.conflict{margin-top:10px;padding:11px;border-radius:10px;background:#33290c;border:2px solid var(--yellow);color:#ffd54d;font-weight:800;text-align:center;line-height:1.7}
+.small{color:var(--mut);font-size:13px;line-height:1.8}
+.log div{border-bottom:1px solid var(--line);padding:8px 2px;font-size:14px;line-height:1.7}
+h2{font-size:17px;margin:0 0 10px}
+</style>
+</head>
+<body>
+<h1>برنامج إشارة البيتكوين</h1>
+<div class="sub">نفس منصة إشارة الذهب مكيّفة للبيتكوين BTCUSD للتجربة — السوق يعمل 24/7، وأوقات لندن/نيويورك Killzones أوقات سيولة مرجعية بتوقيت سوريا. تنبيه وعرض فقط، لا تنفيذ صفقات.</div>
+
+<div class="card">
+  <div id="decision" class="decision d-grey"><div class="word">جارٍ الجلب…</div><div class="why">أجلب السعر والشموع من المصدر</div></div>
+  <div class="price" id="price">—</div>
+  <div class="meta" id="meta">—</div>
+  <div id="zoneAlert"></div>
+  <div class="grid" id="signalBox" style="margin-top:10px"></div>
+</div>
+
+<div id="opinionCards"></div>
+
+<div class="card"><h2>شروط الخطة الخمسة</h2><div id="conds"></div></div>
+
+<div class="card"><h2>القراءات</h2><div class="grid" id="reads"></div>
+<div class="small" id="news" style="margin-top:8px"></div></div>
+
+<div class="card"><h2>مستويات الالتقاء</h2><div id="confluence"></div>
+<div class="small">مستوى واحد التقت عنده عدة عوامل: كاماريلا وفيبوناتشي ومنطقة وVWAP/POC وقمة/قاع سابق وغيرها. للمراقبة والارتداد المحتمل فقط، ليست إشارة دخول.</div></div>
+
+<div class="card"><h2>سلّم المستويات</h2><div class="ladder" id="ladder"></div>
+<div class="small">المقاومة بالأحمر والدعم بالأخضر، والكلمة مكتوبة بجانب كل مستوى.</div></div>
+
+<div class="card">
+  <div class="switch"><span>إيقاف الإشارات يدويًا (خبر قوي / سيولة خفيفة)</span>
+  <input type="checkbox" id="kill"></div>
+</div>
+
+<div class="card"><h2>جدران خيارات البيتكوين</h2>
+<div class="small">جدران خيارات البيتكوين غير مفعّلة بعد، ولا تدخل في مستويات الالتقاء. عوامل الالتقاء من كاماريلا وفيبوناتشي والمناطق وVWAP/POC وقمة/قاع اليوم السابق وآسيا.</div>
+<button class="alt" id="exportBtn">تصدير سجل الإشارات JSON</button>
+<label>استيراد JSON</label><input id="importFile" type="file" accept=".json,application/json">
+</div>
+
+<div class="card"><h2>سجل الإشارات</h2><div class="log" id="log"></div></div>
+
+<div class="card small">
+حدود النسخة: CVD وVolume Profile تقريبيان من حجم التغذية (Tick Volume) لا من بورصة.
+مناطق Order Block تقريبية من آخر شمعة معاكسة قبل إزاحة كاسرة بنية، وفجوات FVG
+من شموع H4 وH1 كمناطق قوية وM15 كمناطق قريبة للتوقيت؛ تنبيه الاقتراب منها
+لمراقبة الارتداد فقط وليس إشارة دخول، وأولوية التنبيه لمناطق H4/H1،
+ولا يخفف شروط الإشارة 4/5. مستويات الالتقاء تجمع العوامل المتقاربة
+(كاماريلا وفيبوناتشي ومنطقة وVWAP/POC وغيرها) في مقاومة أو دعم واحد
+بقوته وعوامله، وتنبيه الاقتراب منها للمراقبة فقط وبأولوية على المنطقة المفردة.
+الانحياز EMA بسيط لا قراءة بنية كاملة. البيتكوين يعمل 24/7 وأوقات Killzones مرجعية للسيولة فقط.
+كاماريلا تُحسب تلقائيًا كل يوم من آخر شمعة يومية مغلقة، وفيبوناتشي H1 تلقائيًا
+من آخر موجة واضحة، وVWAP وPOC/VAH/VAL ومناطق Order Block/FVG تتحدث مع الشموع،
+بلا إدخال يدوي. جدران خيارات البيتكوين غير مفعّلة بعد ولا تدخل في الالتقاء.
+بطاقة «رأي الاتجاه» احتمال تقريبي من 4 عوامل، وبطاقة «رأي المناطق» مراقبة
+ارتداد من أقرب دعم ومقاومة؛ البطاقتان لا تغيّران قرار الإشارة 4/5،
+وتعارضهما يعني الانتظار. الإشارة عند إغلاق شمعة إعادة الاختبار،
+وسعر التنفيذ والسبريد على منصتك مسؤوليتك.
+لا لوت ولا نسبة مخاطرة محسوبة هنا.
+</div>
+
+<script>
+"use strict";
+/* ===== محرك الاستراتيجية: سيولة الجلسة وقبول القيمة ===== */
+function ema(vals,p){if(!vals.length)return null;var k=2/(p+1),e=vals[0];for(var i=1;i<vals.length;i++)e=vals[i]*k+e*(1-k);return e;}
+function atr(bars,p){p=p||14;var c=bars.filter(function(b){return !b.isOpen;});if(c.length<2)return null;
+ var trs=[];for(var i=1;i<c.length;i++){var b=c[i],pc=c[i-1].close;trs.push(Math.max(b.high-b.low,Math.abs(b.high-pc),Math.abs(b.low-pc)));}
+ var s=trs.slice(-p);return s.reduce(function(a,x){return a+x;},0)/s.length;}
+function camarilla(d){var r=d.high-d.low;return{R4:d.close+1.1*r/2,R3:d.close+1.1*r/4,
+ R2:d.close+1.1*r/6,R1:d.close+1.1*r/12,S1:d.close-1.1*r/12,S2:d.close-1.1*r/6,
+ S3:d.close-1.1*r/4,S4:d.close-1.1*r/2};}
+/* آخر شمعة يومية مغلقة: أساس كاماريلا اليومية التلقائية */
+function lastClosedDay(d1){
+ var daily=(d1||[]).filter(function(b){return !b.isOpen;});
+ return daily.length?daily[daily.length-1]:null;
+}
+/* فيبوناتشي H1 تلقائي من آخر موجة واضحة بين قمتين/قاعين متأرجحين مؤكدين.
+   لا موجة واضحة كفاية أو السعر خرج من نطاقها بالكامل = null، بلا اختراع مستويات. */
+function fibonacciH1(bars,atrV){
+ var c=(bars||[]).filter(function(b){return !b.isOpen;}).slice(-96);
+ if(c.length<15)return null;
+ var pivots=[];
+ for(var i=2;i<c.length-2;i++){
+  var isHigh=true,isLow=true;
+  for(var j=i-2;j<=i+2;j++){if(j===i)continue;
+   if(c[j].high>=c[i].high)isHigh=false;
+   if(c[j].low<=c[i].low)isLow=false;}
+  var p=null;
+  if(isHigh)p={type:"high",price:c[i].high,index:i,time:c[i].openTime};
+  else if(isLow)p={type:"low",price:c[i].low,index:i,time:c[i].openTime};
+  if(!p)continue;
+  var last=pivots[pivots.length-1];
+  if(last&&last.type===p.type){
+   if((p.type==="high"&&p.price>last.price)||(p.type==="low"&&p.price<last.price))
+    pivots[pivots.length-1]=p;
+  }else pivots.push(p);
+ }
+ if(pivots.length<2)return null;
+ var lastClose=c[c.length-1].close;
+ var minRange=Math.max(0.0015*lastClose,1.2*(atrV||0));
+ for(var k=pivots.length-2;k>=0;k--){
+  var a=pivots[k],b=pivots[k+1];
+  var high=Math.max(a.price,b.price),low=Math.min(a.price,b.price),range=high-low;
+  if(range<minRange)continue;
+  /* السعر ما زال داخل نطاق الموجة تقريبًا، لا مرتد بالكامل ولا ممتد بعيدًا وراء نهايتها */
+  if(lastClose<low-0.05*range||lastClose>high+0.05*range)continue;
+  var up=a.type==="low";
+  return{direction:up?"up":"down",high:high,low:low,range:range,
+   startTime:a.time,endTime:b.time,
+   f382:up?high-0.382*range:low+0.382*range,
+   f50:up?high-0.5*range:low+0.5*range,
+   f618:up?high-0.618*range:low+0.618*range};
+ }
+ return null;
+}
+function vwapCalc(bars){var pv=0,v=0;bars.forEach(function(b){var tp=(b.high+b.low+b.close)/3,w=b.tickVolume||b.volume||0;pv+=tp*w;v+=w;});
+ if(!v)return null;var m=pv/v,varr=0;bars.forEach(function(b){var tp=(b.high+b.low+b.close)/3,w=b.tickVolume||b.volume||0;varr+=w*(tp-m)*(tp-m);});
+ var sd=Math.sqrt(varr/v);return{vwap:m,upper:m+sd,lower:m-sd};}
+function volumeProfile(bars,bins){bins=bins||40;if(!bars.length)return null;
+ var lo=Math.min.apply(null,bars.map(function(b){return b.low;})),hi=Math.max.apply(null,bars.map(function(b){return b.high;}));
+ if(hi<=lo)return null;var w=(hi-lo)/bins,vol=new Array(bins).fill(0);
+ bars.forEach(function(b){var tp=(b.high+b.low+b.close)/3,idx=Math.min(bins-1,Math.max(0,Math.floor((tp-lo)/w)));vol[idx]+=b.tickVolume||b.volume||0;});
+ var pocI=vol.indexOf(Math.max.apply(null,vol)),total=vol.reduce(function(a,x){return a+x;},0),acc=vol[pocI],a=pocI,b=pocI;
+ while(acc<total*0.7&&(a>0||b<bins-1)){var va=a>0?vol[a-1]:-1,vb=b<bins-1?vol[b+1]:-1;
+  if(vb>=va){b++;acc+=vol[b];}else{a--;acc+=vol[a];}}
+ return{poc:lo+(pocI+0.5)*w,vah:lo+(b+1)*w,val:lo+a*w};}
+function cvdCalc(bars){var deltas=bars.map(function(b){var r=b.high-b.low;if(r<=0)return 0;
+  return (b.tickVolume||b.volume||0)*(((b.close-b.low)-(b.high-b.close))/r);});
+ var total=deltas.reduce(function(a,x){return a+x;},0);
+ var slope=deltas.slice(-12).reduce(function(a,x){return a+x;},0);
+ return{total:total,slope:slope};}
+function biasOf(bars){var c=bars.filter(function(b){return !b.isOpen;}).map(function(b){return b.close;});
+ if(c.length<55)return 0;var e20=ema(c,20),e50=ema(c,50),last=c[c.length-1];
+ if(last>e20&&e20>e50)return 1;if(last<e20&&e20<e50)return -1;return 0;}
+/* محفز: سحب ثم إزاحة ثم إعادة اختبار. dir=1 شراء، -1 بيع */
+function findTrigger(bars,levels,dir,atrV){
+ var c=bars.filter(function(b){return !b.isOpen;});
+ for(var s=c.length-1;s>=Math.max(0,c.length-30);s--){
+  var sb=c[s];
+  for(var li=0;li<levels.length;li++){var L=levels[li];if(L==null)continue;
+   var swept = dir>0 ? (sb.low<L-0.05*atrV && sb.low>L-1.0*atrV && sb.close>L)
+                     : (sb.high>L+0.05*atrV && sb.high<L+1.0*atrV && sb.close<L);
+   if(!swept)continue;
+   var extreme=dir>0?sb.low:sb.high;
+   for(var d=s+1;d<=Math.min(c.length-1,s+6);d++){var db=c[d];
+    var body=Math.abs(db.close-db.open);
+    var prev5=c.slice(Math.max(0,d-5),d);if(prev5.length<3)continue;
+    var struct=dir>0?Math.max.apply(null,prev5.map(function(x){return x.high;}))
+                    :Math.min.apply(null,prev5.map(function(x){return x.low;}));
+    var disp=body>=0.5*atrV && (dir>0?(db.close>db.open&&db.close>struct):(db.close<db.open&&db.close<struct));
+    if(!disp)continue;
+    for(var r=d+1;r<=Math.min(c.length-1,d+12);r++){var rb=c[r];
+     var retest=dir>0?(rb.low<=struct+0.15*atrV&&rb.close>struct&&rb.close>rb.open)
+                     :(rb.high>=struct-0.15*atrV&&rb.close<struct&&rb.close<rb.open);
+     if(retest && r>=c.length-3){
+      return{dir:dir,entry:rb.close,extreme:extreme,level:L,struct:struct,
+             sweepTime:sb.openTime,retestTime:rb.openTime,retestIndex:r};
+     }
+    }
+   }
+  }
+ }
+ return null;
+}
+function evaluate(input){
+ var price=input.price,atrV=input.atr;
+ var out={decision:"wait",why:"",score:0,conds:[],dir:0,near:false,missing:[],watchDir:0};
+ if(input.closed){out.decision="closed";out.why="بيانات قديمة / مصدر متوقف — لا إشارة من آخر سعر";return out;}
+ if(input.kill){out.decision="cancelled";out.why="موقوف يدويًا: خبر قوي أو سيولة خفيفة";return out;}
+ if(input.newsBlock){out.decision="cancelled";out.why="نافذة خبر قوي قريبة — استنى بعد الخبر";return out;}
+ if(!atrV||!price){out.why="بيانات شموع غير كافية بعد";return out;}
+ var zones=[input.vwap,input.poc,input.vah,input.val,input.cam.R3,input.cam.S3,input.cam.R4,input.cam.S4];
+ var nearZone=zones.some(function(z){return z!=null&&Math.abs(price-z)<=0.35*atrV;});
+ var levelsLong=[input.asiaLow,input.prevLow,input.val,input.cam.S3];
+ var levelsShort=[input.asiaHigh,input.prevHigh,input.vah,input.cam.R3];
+ var trigL=findTrigger(input.m5,levelsLong,1,atrV);
+ var trigS=findTrigger(input.m5,levelsShort,-1,atrV);
+ var trig=trigL||trigS, dir=trig?trig.dir:(input.bias!==0?input.bias:1);
+ if(trigL&&trigS)trig=trigL.retestIndex>=trigS.retestIndex?trigL:trigS,dir=trig.dir;
+ var conds=[
+  {name:"الانحياز H4/H1 مع الاتجاه",ok:input.bias===dir},
+  {name:"الموقع قرب VWAP/POC/VAH/VAL/Camarilla",ok:nearZone},
+  {name:"المحفز: سحب + إزاحة + إعادة اختبار",ok:!!trig},
+  {name:"CVD التقريبي مع الاتجاه",ok:dir>0?input.cvdSlope>0:input.cvdSlope<0},
+  {name:"داخل Killzone وDXY لا يعاكس",ok:input.inKillzone&&!input.dxyAgainst(dir)}
+ ];
+ out.conds=conds;out.score=conds.filter(function(x){return x.ok;}).length;out.dir=dir;out.trigger=trig;
+ out.missing=conds.filter(function(x){return !x.ok;}).map(function(x){return x.name;});
+ /* اتجاه محتمل للمراقبة فقط: من محفز مكتمل، أو من انحياز واضح بلا محفز */
+ out.watchDir=trig?dir:(input.bias!==0?input.bias:0);
+ /* جدار مخترق يمنع عكس الحركة، ويتقدّم على تنبيه القرب */
+ if(trig&&input.wallBroken&&input.wallBroken===-dir){out.decision="cancelled";
+  out.why="جدار قوي مخترق "+(input.wallBroken>0?"صعودًا":"هبوطًا")+" — لا تعاكس الاختراق";return out;}
+ /* تنبيه قرب 3/5 للمراقبة فقط: لا إشارة ولا دخول/ستوب/هدف ولا تسجيل كصفقة.
+    السوق المغلق ومفتاح الإيقاف وحجب الأخبار رجعت أعلاه قبل حساب النقاط،
+    فلا يظهر التنبيه أثناءها. */
+ if(out.score===3&&!(input.wallBroken&&input.wallBroken===-dir)){
+  out.near=true;
+  out.why="قريب من الإشارة 3/5 — مراقبة فقط، ليست إشارة دخول. الناقص: "+out.missing.join("، ")
+   +(out.watchDir?" — اتجاه محتمل للمراقبة: "+(out.watchDir>0?"شراء":"بيع"):"");
+  return out;
+ }
+ if(!trig){out.why="لا محفز مكتمل بعد — استنى سحبًا وإزاحة وإعادة اختبار";return out;}
+ if(out.score<4){out.why="المحفز موجود لكن النقاط "+out.score+"/5 أقل من 4";return out;}
+ var stop=trig.extreme-dir*0.10*atrV;
+ var cands=[input.vwap,input.poc,input.vah,input.val,input.asiaHigh,input.asiaLow,
+            input.prevHigh,input.prevLow,input.cam.R3,input.cam.S3,input.cam.R4,input.cam.S4]
+   .filter(function(z){return z!=null&&(dir>0?z>trig.entry+0.1*atrV:z<trig.entry-0.1*atrV);})
+   .sort(function(a,b){return dir>0?a-b:b-a;});
+ if(!cands.length){out.why="لا منطقة هدف واضحة — استنى";return out;}
+ var target=cands[0];
+ var wall=input.strongWallBetween(dir,trig.entry,target);
+ if(wall!=null)target=wall-dir*0.05*atrV;
+ var risk=Math.abs(trig.entry-stop),reward=Math.abs(target-trig.entry),ratio=risk?reward/risk:0;
+ out.entry=trig.entry;out.stop=stop;out.target=target;out.ratio=ratio;
+ out.invalidation=trig.extreme;
+ if(ratio<1.5){out.why="استنى - الهدف قريب (النسبة "+ratio.toFixed(0)+" أقل من 1.5)";return out;}
+ if(input.cooldown){out.why="تبريد بين الإشارات — إشارة قريبة سُجلت قبل قليل";return out;}
+ out.decision=dir>0?"buy":"sell";
+ out.why="نقاط "+out.score+"/5 مع محفز مكتمل";
+ return out;
+}
+/* ===== مناطق Order Block تقريبية وفجوات FVG: تنبيه وموقع فقط، لا تغيّر قواعد الإشارة ===== */
+function zoneDistance(z,price){
+ if(price>=z.bottom&&price<=z.top)return 0;
+ return price<z.bottom?z.bottom-price:price-z.top;
+}
+function zonesFromBars(bars,tf,atrV,lookback){
+ var c=(bars||[]).filter(function(b){return !b.isOpen;});
+ var out=[];
+ if(!atrV||c.length<8)return out;
+ var start=Math.max(2,c.length-(lookback||96));
+ /* FVG: فجوة بين الشمعة الأولى والثالثة، تُلغى بإغلاق كامل عبرها لاحقًا */
+ for(var i=start;i<c.length;i++){
+  var a=c[i-2],b=c[i],z=null;
+  if(b.low>a.high&&b.low-a.high>=0.1*atrV)
+   z={kind:"FVG",side:"buy",bottom:a.high,top:b.low,tf:tf,index:i,time:b.openTime};
+  else if(b.high<a.low&&a.low-b.high>=0.1*atrV)
+   z={kind:"FVG",side:"sell",bottom:b.high,top:a.low,tf:tf,index:i,time:b.openTime};
+  if(!z)continue;
+  var dead=false;
+  for(var j=i+1;j<c.length;j++){
+   if(z.side==="buy"&&c[j].close<z.bottom){dead=true;break;}
+   if(z.side==="sell"&&c[j].close>z.top){dead=true;break;}
+  }
+  if(!dead)out.push(z);
+ }
+ /* Order Block تقريبي: آخر شمعة معاكسة قبل إزاحة كاسرة بنية آخر 5 شموع */
+ for(var d=Math.max(5,start);d<c.length;d++){
+  var db=c[d],body=Math.abs(db.close-db.open);
+  if(body<0.5*atrV)continue;
+  var prev5=c.slice(d-5,d);
+  var hi5=Math.max.apply(null,prev5.map(function(x){return x.high;}));
+  var lo5=Math.min.apply(null,prev5.map(function(x){return x.low;}));
+  var dir=0;
+  if(db.close>db.open&&db.close>hi5)dir=1;
+  else if(db.close<db.open&&db.close<lo5)dir=-1;
+  if(!dir)continue;
+  var ob=null;
+  for(var k=d-1;k>=Math.max(0,d-3);k--){
+   if(dir>0&&c[k].close<c[k].open){ob=c[k];break;}
+   if(dir<0&&c[k].close>c[k].open){ob=c[k];break;}
+  }
+  if(!ob)continue;
+  var oz={kind:"Order Block",side:dir>0?"buy":"sell",bottom:ob.low,top:ob.high,
+          tf:tf,index:d,time:ob.openTime,approx:true};
+  var odead=false;
+  for(var m=d+1;m<c.length;m++){
+   if(oz.side==="buy"&&c[m].close<oz.bottom){odead=true;break;}
+   if(oz.side==="sell"&&c[m].close>oz.top){odead=true;break;}
+  }
+  if(!odead)out.push(oz);
+ }
+ return out;
+}
+function tfRank(tf){return tf==="H4"?0:tf==="H1"?1:2;}
+function findZones(m15,h1,h4,price,atrV){
+ /* H4 وH1 مناطق قوية أساسية، وM15 مناطق قريبة للتوقيت */
+ var all=zonesFromBars(h4,"H4",atrV,42)
+  .concat(zonesFromBars(h1,"H1",atrV,72))
+  .concat(zonesFromBars(m15,"M15",atrV,96));
+ /* إزالة تكرار شبه متطابق من نفس النوع والجهة */
+ var uniq=[];
+ all.sort(function(x,y){return y.index-x.index;});
+ all.forEach(function(z){
+  var dup=uniq.some(function(u){return u.kind===z.kind&&u.side===z.side&&
+   Math.abs(u.bottom-z.bottom)<0.05*atrV&&Math.abs(u.top-z.top)<0.05*atrV;});
+  if(!dup)uniq.push(z);
+ });
+ if(price!=null)uniq.forEach(function(z){z.distance=zoneDistance(z,price);
+  z.inside=price>=z.bottom&&price<=z.top;z.mid=(z.bottom+z.top)/2;});
+ function nearest(side,tfs){
+  var c=uniq.filter(function(z){return z.side===side&&(!tfs||tfs.indexOf(z.tf)>=0);})
+   .sort(function(x,y){return (x.distance-y.distance)||(tfRank(x.tf)-tfRank(y.tf));});
+  return c.length?c[0]:null;
+ }
+ return{zones:uniq,nearestBuy:nearest("buy"),nearestSell:nearest("sell"),
+  nearestStrongBuy:nearest("buy",["H4","H1"]),nearestStrongSell:nearest("sell",["H4","H1"]),
+  nearestM15Buy:nearest("buy",["M15"]),nearestM15Sell:nearest("sell",["M15"])};
+}
+function zoneAlert(zonesResult,price,atrV,blocked){
+ if(blocked||!price||!atrV||!zonesResult)return null;
+ zonesResult.zones.forEach(function(z){z.distance=zoneDistance(z,price);
+  z.inside=price>=z.bottom&&price<=z.top;});
+ /* أولوية التنبيه لمناطق H4 ثم H1 ثم M15 عند الاقتراب */
+ var near=zonesResult.zones.filter(function(z){return z.distance<=0.5*atrV;})
+  .sort(function(x,y){return (tfRank(x.tf)-tfRank(y.tf))||(x.distance-y.distance);});
+ if(!near.length)return null;
+ var z=near[0];
+ var name=(z.side==="buy"?"منطقة شراء ":"منطقة بيع ")+z.kind+(z.approx?" تقريبية":"")+" "+z.tf;
+ return{zone:z,inside:z.inside,
+  text:"تنبيه منطقة: "+(z.inside?"السعر داخل ":"اقتربنا من ")+name
+   +" ("+z.bottom.toFixed(0)+" – "+z.top.toFixed(0)+")"
+   +" — مراقبة ارتداد، ليست إشارة دخول"};
+}
+/* ===== مستويات الالتقاء Confluence: تنبيه وموقع فقط، لا تغيّر قواعد الإشارة =====
+   كل مستوى مدخل: {key, label, price} أو {key, label, bottom, top} مع weight.
+   تُجمَّع المستويات المتقاربة ضمن سماحية max(0.08% من السعر, 0.35×ATR M15)،
+   ولا يُعدّ العامل نفسه (نفس key) مرتين في العنقود الواحد. */
+function buildConfluence(levels,price,atrV){
+ var tol=Math.max(price?0.0008*price:0,0.35*(atrV||0));
+ var items=(levels||[]).filter(function(l){return l&&(l.price!=null||(l.bottom!=null&&l.top!=null));})
+  .map(function(l){var b=l.bottom!=null?l.bottom:l.price,t=l.top!=null?l.top:l.price;
+   return{key:l.key,label:l.label,bottom:Math.min(b,t),top:Math.max(b,t),
+          mid:(Math.min(b,t)+Math.max(b,t))/2,weight:l.weight||1};})
+  .sort(function(a,b){return a.mid-b.mid;});
+ var clusters=[];
+ items.forEach(function(it){
+  var c=clusters.length?clusters[clusters.length-1]:null;
+  /* ينضم للعنقود إذا قرب من آخر مستوى فيه ولم يتجاوز عرض العنقود ضعف السماحية */
+  if(c&&it.mid-c.lastMid<=tol&&it.top-c.bottom<=2*tol+ (it.top-it.bottom)){
+   if(!c.keys[it.key]){c.keys[it.key]=1;c.factors.push(it.label);c.strength+=it.weight;}
+   c.bottom=Math.min(c.bottom,it.bottom);c.top=Math.max(c.top,it.top);c.lastMid=it.mid;
+  }else{
+   var nc={bottom:it.bottom,top:it.top,lastMid:it.mid,factors:[it.label],
+           keys:{},strength:it.weight};
+   nc.keys[it.key]=1;clusters.push(nc);
+  }
+ });
+ var all=clusters.filter(function(c){return c.factors.length>=2;}).map(function(c){
+  c.center=(c.bottom+c.top)/2;c.factorCount=c.factors.length;
+  c.side=price!=null&&c.center<price?"support":"resistance";
+  c.distance=price==null?null:(price>=c.bottom&&price<=c.top?0:
+   price<c.bottom?c.bottom-price:price-c.top);
+  c.inside=price!=null&&price>=c.bottom&&price<=c.top;
+  delete c.keys;delete c.lastMid;return c;
+ });
+ function top2(side){return all.filter(function(c){return c.side===side;})
+  .sort(function(a,b){return (b.strength-a.strength)||(b.factorCount-a.factorCount)
+   ||((a.distance||0)-(b.distance||0));}).slice(0,2);}
+ return{tolerance:tol,all:all,resistances:top2("resistance"),supports:top2("support")};
+}
+function confluenceAlert(conf,price,atrV,blocked){
+ if(blocked||!conf||!price||!atrV)return null;
+ conf.all.forEach(function(c){c.inside=price>=c.bottom&&price<=c.top;
+  c.distance=c.inside?0:(price<c.bottom?c.bottom-price:price-c.top);});
+ var near=conf.all.filter(function(c){return c.factorCount>=3&&c.distance<=0.5*atrV;})
+  .sort(function(a,b){return (b.factorCount-a.factorCount)||(b.strength-a.strength)
+   ||(a.distance-b.distance);});
+ if(!near.length)return null;
+ var c=near[0];
+ return{cluster:c,inside:c.inside,
+  text:"تنبيه التقاء: "+(c.inside?"السعر داخل ":"اقتربنا من ")
+   +(c.side==="resistance"?"مقاومة":"دعم")+" التقاء قوية "
+   +c.bottom.toFixed(0)+" – "+c.top.toFixed(0)
+   +" ("+c.factors.join(" + ")+") — مراقبة ارتداد، ليست إشارة دخول"};
+}
+/* ===== بطاقتا رأي: الاتجاه والمناطق، للمراقبة فقط ولا تغيّران قرار الإشارة ===== */
+function directionOpinion(input){
+ input=input||{};
+ var factors=[];
+ var biasDir=input.bias>0?1:input.bias<0?-1:0;
+ factors.push({name:"انحياز H4/H1",dir:biasDir,
+  state:biasDir>0?"↑ شرائي":biasDir<0?"↓ بيعي":"↔ مختلط"});
+ var locDir=0,locState="↔ بين VWAP وPOC";
+ if(input.price!=null&&input.vwap!=null&&input.poc!=null){
+  if(input.price>input.vwap&&input.price>input.poc){locDir=1;locState="↑ فوق VWAP وPOC";}
+  else if(input.price<input.vwap&&input.price<input.poc){locDir=-1;locState="↓ تحت VWAP وPOC";}
+ }else locState="↔ غير متاح";
+ factors.push({name:"موقع السعر من VWAP وPOC",dir:locDir,state:locState});
+ var cvdDir=input.cvdSlope>0?1:input.cvdSlope<0?-1:0;
+ factors.push({name:"CVD التقريبي",dir:cvdDir,
+  state:cvdDir>0?"↑ شرائي":cvdDir<0?"↓ بيعي":"↔ متعادل"});
+ var dxyDir=input.dxyChg<-0.03?1:input.dxyChg>0.03?-1:0;
+ factors.push({name:"الدولار DXY",dir:dxyDir,
+  state:dxyDir>0?"↑ الدولار نازل":dxyDir<0?"↓ الدولار طالع":"↔ الدولار ثابت تقريبًا"});
+ var buyCount=factors.filter(function(f){return f.dir>0;}).length;
+ var sellCount=factors.filter(function(f){return f.dir<0;}).length;
+ var verdict=buyCount>sellCount?"buy":sellCount>buyCount?"sell":"neutral";
+ var count=verdict==="buy"?buyCount:verdict==="sell"?sellCount:buyCount;
+ var text=verdict==="buy"?"الاتجاه شرائي "+buyCount+" من 4":
+  verdict==="sell"?"الاتجاه بيعي "+sellCount+" من 4":
+  "الاتجاه متعادل/غير واضح "+buyCount+"-"+sellCount+" من 4";
+ return{factors:factors,buyCount:buyCount,sellCount:sellCount,
+  verdict:verdict,count:count,text:text};
+}
+function opinionZoneCandidate(confList,zones,side){
+ var candidates=[];
+ (confList||[]).forEach(function(c){
+  candidates.push({side:side,bottom:c.bottom,top:c.top,distance:c.distance,
+   factorCount:c.factorCount,strength:c.strength,
+   label:(side==="buy"?"دعم التقاء":"مقاومة التقاء"),
+   factors:c.factors.slice()});
+ });
+ (zones||[]).forEach(function(z){
+  if(!z)return;
+  var overlaps=candidates.some(function(c){
+   return z.bottom<=c.top&&z.top>=c.bottom;});
+  if(overlaps)return;
+  candidates.push({side:side,bottom:z.bottom,top:z.top,distance:z.distance,
+   factorCount:1,strength:z.tf==="H4"?2.5:z.tf==="H1"?2:1,
+   label:(side==="buy"?"منطقة شراء ":"منطقة بيع ")+z.kind+(z.approx?" تقريبية":"")+" "+z.tf,
+   factors:[z.kind+(z.approx?" تقريبية":"")+" "+z.tf]});
+ });
+ candidates=candidates.filter(function(c){return c.distance!=null;})
+  .sort(function(a,b){return (a.distance-b.distance)||(b.strength-a.strength);});
+ return candidates.length?candidates[0]:null;
+}
+function zonesOpinion(conf,zonesResult,price,atrV){
+ conf=conf||{};zonesResult=zonesResult||{};
+ var allConf=conf.all||[];
+ var buyConf=allConf.length?allConf.filter(function(c){return c.side==="support";}):conf.supports;
+ var sellConf=allConf.length?allConf.filter(function(c){return c.side==="resistance";}):conf.resistances;
+ var buyZone=opinionZoneCandidate(buyConf,
+  [zonesResult.nearestStrongBuy,zonesResult.nearestM15Buy],"buy");
+ var sellZone=opinionZoneCandidate(sellConf,
+  [zonesResult.nearestStrongSell,zonesResult.nearestM15Sell],"sell");
+ function qualifies(z){
+  return !!z&&atrV>0&&z.distance<=atrV&&
+   (z.factorCount>=2||z.strength>=2);
+ }
+ var buyStrong=qualifies(buyZone),sellStrong=qualifies(sellZone);
+ var verdict="none",text="لا منطقة قريبة قوية";
+ if(buyStrong&&sellStrong){
+  var buyScore=buyZone.strength/(1+buyZone.distance/Math.max(atrV,0.0001));
+  var sellScore=sellZone.strength/(1+sellZone.distance/Math.max(atrV,0.0001));
+  verdict=buyScore>=sellScore?"buy":"sell";
+ }else if(buyStrong)verdict="buy";
+ else if(sellStrong)verdict="sell";
+ if(verdict==="buy")text="الارتداد الأقرب: شراء من دعم قوي";
+ if(verdict==="sell")text="الارتداد الأقرب: بيع من مقاومة قوية";
+ return{buyZone:buyZone,sellZone:sellZone,buyStrong:buyStrong,
+  sellStrong:sellStrong,verdict:verdict,text:text};
+}
+function opinionCards(input){
+ input=input||{};
+ var direction=directionOpinion(input);
+ var zones=zonesOpinion(input.conf,input.zonesResult,input.price,input.atr);
+ var conflict=(direction.verdict==="buy"&&zones.sellStrong)||
+  (direction.verdict==="sell"&&zones.buyStrong);
+ return{direction:direction,zones:zones,conflict:conflict,
+  conflictText:conflict?"البطاقتان متعارضتان — استنى":""};
+}
+if(typeof module!=="undefined"&&module.exports){
+ module.exports={ema:ema,atr:atr,camarilla:camarilla,lastClosedDay:lastClosedDay,fibonacciH1:fibonacciH1,vwapCalc:vwapCalc,volumeProfile:volumeProfile,
+  cvdCalc:cvdCalc,biasOf:biasOf,findTrigger:findTrigger,evaluate:evaluate,
+  zonesFromBars:zonesFromBars,findZones:findZones,zoneAlert:zoneAlert,zoneDistance:zoneDistance,
+  buildConfluence:buildConfluence,confluenceAlert:confluenceAlert,
+  directionOpinion:directionOpinion,zonesOpinion:zonesOpinion,opinionCards:opinionCards};
+}
+/* ===== الواجهة والجلب ===== */
+if(typeof document!=="undefined"){
+var API="https://biquote.io/api";
+var state={quote:null,m5:[],m15:[],h1:[],h4:[],d1:[],dxy:null,dxyBars:[],news:[],err:""};
+function $(id){return document.getElementById(id);}
+function fmt(x,d){return x==null||isNaN(x)?"—":Number(x).toFixed(d==null?0:d);}
+function syriaParts(date){var p=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Damascus",
+ year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(date);
+ var o={};p.forEach(function(x){o[x.type]=x.value;});return o;}
+function syriaTime(iso){if(!iso)return"—";return new Intl.DateTimeFormat("ar-SY",{timeZone:"Asia/Damascus",
+ day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(iso));}
+function syriaDate(iso){if(!iso)return"—";var p=syriaParts(new Date(iso));
+ return p.day+"/"+p.month+"/"+p.year;}
+function loadJSON(k,def){try{var v=localStorage.getItem(k);return v?JSON.parse(v):def;}catch(e){return def;}}
+function saveJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+var walls={basis:0,dataDate:"",strongOi:1000,calls:[],puts:[]} /* جدران خيارات البيتكوين غير مفعّلة */;
+var log=loadJSON("btcLog",[]);
+$("kill").checked=!!loadJSON("btcKill",false);
+$("kill").addEventListener("change",function(){saveJSON("btcKill",$("kill").checked);render();});
+$("exportBtn").addEventListener("click",function(){
+ var blob=new Blob([JSON.stringify({log:log},null,2)],{type:"application/json"});
+ var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+ a.download="btc-signal-backup.json";a.click();});
+$("importFile").addEventListener("change",function(ev){
+ var f=ev.target.files[0];if(!f)return;var r=new FileReader();
+ r.onload=function(){try{var d=JSON.parse(r.result);
+  if(d.log){log=d.log;saveJSON("btcLog",log);}
+  render();}catch(e){alert("ملف غير صالح");}};
+ r.readAsText(f);});
+function wallLevels(){var out=[];
+ (walls.calls||[]).forEach(function(w){if(w.level)out.push({side:"call",level:w.level+(walls.basis||0),oi:w.oi,oiChange:w.oiChange,expiry:w.expiry});});
+ (walls.puts||[]).forEach(function(w){if(w.level)out.push({side:"put",level:w.level+(walls.basis||0),oi:w.oi,oiChange:w.oiChange,expiry:w.expiry});});
+ return out;}
+function fetchJSON(url){return fetch(url).then(function(r){return r.json();});}
+function refreshQuote(){return fetchJSON(API+"/BTCUSD").then(function(q){state.quote=q;})
+ .catch(function(e){state.err="تعذر جلب السعر";});}
+function refreshBars(){
+ var jobs=[["m5","BTCUSD","5m",288],["m15","BTCUSD","15m",192],["h1","BTCUSD","1h",168],
+           ["h4","BTCUSD","4h",180],["d1","BTCUSD","1d",10],["dxyBars","DXY","15m",32]];
+ return Promise.all(jobs.map(function(j){
+  return fetchJSON(API+"/"+j[1]+"/ohlc?interval="+j[2]+"&limit="+j[3])
+   .then(function(d){state[j[0]]=(d.bars||[]).slice().reverse();}).catch(function(){});
+ })).then(function(){return fetchJSON(API+"/DXY").then(function(q){state.dxy=q;}).catch(function(){});})
+  .then(function(){return fetchJSON(API+"/calendar/upcoming?limit=10&importance=high")
+   .then(function(d){state.news=Array.isArray(d)?d:[];}).catch(function(){});});
+}
+function dayBars(bars){var now=syriaParts(new Date());
+ var startHour=parseInt(now.hour,10)>=2?2:2;
+ var today=now.year+"-"+now.month+"-"+now.day;
+ return bars.filter(function(b){var p=syriaParts(new Date(b.openTime));
+  var d=p.year+"-"+p.month+"-"+p.day,h=parseInt(p.hour,10);
+  if(parseInt(now.hour,10)>=2)return d===today&&h>=startHour;
+  return d!==today&&h>=2;});}
+function render(){
+ var q=state.quote,price=q?q.mid:null;
+ var closed=!q||q.stale||(q.quoteAgeSeconds||0)>180; /* البيتكوين 24/7: القديم فقط يوقف الإشارة */
+ var nowP=syriaParts(new Date()),hour=parseInt(nowP.hour,10)+parseInt(nowP.minute,10)/60;
+ var session=hour>=10&&hour<13?"لندن Killzone":hour>=15&&hour<18?"نيويورك Killzone":
+  hour>=2&&hour<10?"آسيا":hour>=18&&hour<23?"نيويورك بعد Killzone":"خارج الجلسات";
+ var inK=(hour>=10&&hour<13)||(hour>=15&&hour<18);
+ var today=dayBars(state.m5);
+ var vw=vwapCalc(today),vp=volumeProfile(today),cvd=cvdCalc(today);
+ var atrV=atr(state.m15,14);
+ /* كاماريلا تلقائيًا من آخر شمعة يومية مغلقة، وتتحدث مع كل يوم تداول جديد */
+ var prevDay=lastClosedDay(state.d1);
+ var cam=prevDay?camarilla(prevDay):{R2:null,R3:null,R4:null,S2:null,S3:null,S4:null};
+ var camDate=prevDay?syriaDate(prevDay.openTime):null;
+ /* فيبوناتشي H1 تلقائيًا من آخر موجة واضحة في الشموع المؤكدة */
+ var fib=fibonacciH1(state.h1,atr(state.h1,14));
+ var asia=state.m15.filter(function(b){var p=syriaParts(new Date(b.openTime));
+  var t=syriaParts(new Date());var h=parseInt(p.hour,10);
+  return p.day===t.day&&p.month===t.month&&h>=2&&h<10;});
+ var asiaHigh=asia.length?Math.max.apply(null,asia.map(function(b){return b.high;})):null;
+ var asiaLow=asia.length?Math.min.apply(null,asia.map(function(b){return b.low;})):null;
+ var biasH1=biasOf(state.h1),biasH4=biasOf(state.h4);
+ var bias=(biasH1===1&&biasH4===1)?1:(biasH1===-1&&biasH4===-1)?-1:0;
+ var dxyC=state.dxyBars.filter(function(b){return !b.isOpen;});
+ var dxyStale=!state.dxy||state.dxy.stale||(state.dxy.quoteAgeSeconds||0)>180;
+ var dxyChg=(!dxyStale&&dxyC.length>4)?dxyC[dxyC.length-1].close-dxyC[dxyC.length-5].close:0;
+ var wl=wallLevels(),strong=walls.strongOi||1000;
+ var lastM15=state.m15.filter(function(b){return !b.isOpen;}).pop();
+ var wallBroken=0;
+ wl.forEach(function(w){if(w.oi>=strong&&lastM15){
+  if(w.side==="call"&&lastM15.close>w.level&&cvd.slope>0)wallBroken=1;
+  if(w.side==="put"&&lastM15.close<w.level&&cvd.slope<0)wallBroken=-1;}});
+ var nextNews=state.news.filter(function(n){return["USD","EUR","GBP"].indexOf(n.currency)>=0;})[0];
+ var newsBlock=false;
+ if(nextNews){var mins=(new Date(nextNews.time)-new Date())/60000;newsBlock=mins<=30&&mins>=-15;}
+ var lastSig=log[0];
+ var cooldown=lastSig&&(Date.now()-new Date(lastSig.time).getTime())<60*60000;
+ var res=evaluate({price:price,atr:atrV,closed:closed,kill:$("kill").checked,newsBlock:newsBlock,
+  bias:bias,vwap:vw?vw.vwap:null,poc:vp?vp.poc:null,vah:vp?vp.vah:null,val:vp?vp.val:null,
+  cam:cam,asiaHigh:asiaHigh,asiaLow:asiaLow,prevHigh:prevDay?prevDay.high:null,
+  prevLow:prevDay?prevDay.low:null,m5:state.m5,cvdSlope:cvd.slope,inKillzone:inK,
+  dxyAgainst:function(dir){return dir>0?dxyChg>0.03:dxyChg<-0.03;},
+  wallBroken:wallBroken,cooldown:cooldown,
+  strongWallBetween:function(dir,entry,target){
+   var c=wl.filter(function(w){return w.oi>=strong&&
+     (dir>0?w.level>entry&&w.level<target:w.level<entry&&w.level>target);})
+    .sort(function(a,b){return dir>0?a.level-b.level:b.level-a.level;});
+   return c.length?c[0].level:null;}});
+ var words={buy:"شراء",sell:"بيع",wait:"استنى",cancelled:"ملغي",closed:"بيانات قديمة"};
+ var cls={buy:"d-buy",sell:"d-sell",wait:"d-wait",cancelled:"d-grey",closed:"d-grey"};
+ /* تنبيه قرب 3/5 برتقالي للمراقبة فقط، لا يغيّر القرار ولا يُسجَّل كإشارة */
+ var word=res.near?"قريب من الإشارة 3/5":words[res.decision];
+ $("decision").className="decision "+(res.near?"d-near":cls[res.decision]);
+ $("decision").innerHTML="<div class='word'>"+word+"</div><div class='why'>"
+  +res.why+(res.near?"":" — النقاط "+res.score+"/5")+"</div>";
+ $("price").textContent=price?fmt(price):"—";
+ $("meta").innerHTML="آخر تحديث بيانات: "+(q?syriaTime(q.lastQuoteAt||q.timestamp):"—")
+  +" بتوقيت سوريا<br>عمر البيانات: "+(q&&q.quoteAgeSeconds!=null?Math.round(q.quoteAgeSeconds/60)+" دقيقة":"—")
+  +" | السبريد: "+(q?fmt(q.spread,1):"—")+" | الجلسة: "+session
+  +(state.err?"<br>"+state.err:"");
+ /* مناطق Order Block/FVG للتنبيه والموقع فقط؛ الإغلاق والإيقاف والأخبار تمنع التنبيه الحي */
+ var zonesRes=findZones(state.m15,state.h1,state.h4,price,atrV);
+ var blocked=closed||$("kill").checked||newsBlock;
+ /* مستويات الالتقاء: جمع كل العوامل المتاحة وتجميع المتقارب منها */
+ var confLevels=[];
+ wl.forEach(function(w){var isStrong=w.oi>=strong;
+  confLevels.push({key:"wall:"+w.side+":"+w.level,price:w.level,
+   weight:(isStrong?3:2)+(w.oiChange>0?0.5:0),
+   label:"جدار "+(w.side==="call"?"Call":"Put")+(isStrong?" OI كبير":"")
+    +(w.oi?" (OI "+fmt(w.oi,0)+(w.oiChange!=null?"، OI Change "+fmt(w.oiChange,0):"")+")":"")});});
+ [["R4",cam.R4,1.5],["R3",cam.R3,2],["R2",cam.R2,1],
+  ["S2",cam.S2,1],["S3",cam.S3,2],["S4",cam.S4,1.5]].forEach(function(x){
+  if(x[1]!=null)confLevels.push({key:"cam:"+x[0],price:x[1],weight:x[2],
+   label:"كاماريلا "+x[0]});});
+ if(fib){[["38.2",fib.f382,1.25],["50",fib.f50,1.5],["61.8",fib.f618,2]].forEach(function(x){
+  confLevels.push({key:"fib:"+x[0],price:x[1],weight:x[2],
+   label:"فيبوناتشي "+x[0]+" H1"});});}
+ if(vw){confLevels.push({key:"vwap",price:vw.vwap,weight:1.5,label:"VWAP"});
+  confLevels.push({key:"vwapUpper",price:vw.upper,weight:1,label:"حد VWAP العلوي"});
+  confLevels.push({key:"vwapLower",price:vw.lower,weight:1,label:"حد VWAP السفلي"});}
+ if(vp){confLevels.push({key:"poc",price:vp.poc,weight:1.5,label:"POC"});
+  confLevels.push({key:"vah",price:vp.vah,weight:1,label:"VAH"});
+  confLevels.push({key:"val",price:vp.val,weight:1,label:"VAL"});}
+ var zoneReach=Math.max(price?0.008*price:0,6*(atrV||0));
+ zonesRes.zones.forEach(function(z){
+  if(price!=null&&z.distance>zoneReach)return;
+  confLevels.push({key:"zone:"+z.kind+":"+z.tf+":"+z.bottom.toFixed(0)+"-"+z.top.toFixed(0),
+   bottom:z.bottom,top:z.top,
+   weight:z.tf==="H4"?2.5:z.tf==="H1"?2:1,
+   label:z.kind+(z.approx?" تقريبية":"")+" "+z.tf});});
+ if(asiaHigh!=null)confLevels.push({key:"asiaHigh",price:asiaHigh,weight:1.5,label:"قمة آسيا"});
+ if(asiaLow!=null)confLevels.push({key:"asiaLow",price:asiaLow,weight:1.5,label:"قاع آسيا"});
+ if(prevDay){confLevels.push({key:"prevHigh",price:prevDay.high,weight:1.5,label:"قمة اليوم السابق"});
+  confLevels.push({key:"prevLow",price:prevDay.low,weight:1.5,label:"قاع اليوم السابق"});}
+ var conf=buildConfluence(confLevels,price,atrV);
+ var cAlert=confluenceAlert(conf,price,atrV,blocked);
+ var zAlert=zoneAlert(zonesRes,price,atrV,blocked);
+ /* أولوية التنبيه: التقاء قوي قبل منطقة مفردة */
+ if(cAlert){
+  $("zoneAlert").innerHTML="<div class='zone-alert "
+   +(cAlert.cluster.side==="support"?"za-buy":"za-sell")+"'>"+cAlert.text+"</div>";
+ }else{
+  $("zoneAlert").innerHTML=zAlert
+   ?"<div class='zone-alert "+(zAlert.zone.side==="buy"?"za-buy":"za-sell")+"'>"+zAlert.text+"</div>"
+   :"";
+ }
+ function confHtml(list,side){
+  if(!list.length)return "<div class='small'>لا التقاء قوي "
+   +(side==="resistance"?"فوق":"تحت")+" السعر حاليًا.</div>";
+  return list.map(function(c){
+   var stars="";for(var i=0;i<Math.min(5,c.factorCount);i++)stars+="★";
+   return "<div class='conf "+(side==="resistance"?"conf-res":"conf-sup")+"'>"
+    +"<div class='head'>"+(side==="resistance"?"مقاومة":"دعم")+" التقاء "
+    +fmt(c.bottom)+" – "+fmt(c.top)+" "+stars
+    +(closed?" (بيانات قديمة)":"")+"</div>"
+    +c.factorCount+" عوامل: "+c.factors.join(" + ")
+    +(price?"<br>المسافة عن السعر: "+fmt(c.distance):"")+"</div>";
+  }).join("");
+ }
+ $("confluence").innerHTML=confHtml(conf.resistances,"resistance")
+  +confHtml(conf.supports,"support");
+ /* بطاقتا رأي تحت القرار الكبير: احتمال اتجاه ومناطق ارتداد، لا إشارة دخول */
+ var opinions=opinionCards({bias:bias,price:price,vwap:vw?vw.vwap:null,
+  poc:vp?vp.poc:null,cvdSlope:cvd.slope,dxyChg:dxyChg,
+  conf:conf,zonesResult:zonesRes,atr:atrV});
+ var closedTag=closed?" (بيانات قديمة)":"";
+ var dirCls=opinions.direction.verdict==="buy"?"op-buy":
+  opinions.direction.verdict==="sell"?"op-sell":"op-neutral";
+ var zoneCls=opinions.zones.verdict==="buy"?"op-buy":
+  opinions.zones.verdict==="sell"?"op-sell":"op-neutral";
+ function opinionZoneHtml(z,side){
+  if(!z)return "<div class='zone-line "+(side==="buy"?"sup":"res")+"'>"
+   +(side==="buy"?"أقرب منطقة شراء: لا منطقة واضحة":"أقرب منطقة بيع: لا منطقة واضحة")+"</div>";
+  return "<div class='zone-line "+(side==="buy"?"sup":"res")+"'><b>"
+   +(side==="buy"?"أقرب منطقة شراء: ":"أقرب منطقة بيع: ")+z.label+"</b><br>"
+   +fmt(z.bottom)+" – "+fmt(z.top)+" | المسافة "+fmt(z.distance)
+   +" | القوة "+z.factorCount+(z.factorCount===1?" عامل":" عوامل")
+   +"<br>"+z.factors.join(" + ")+"</div>";
+ }
+ $("opinionCards").innerHTML=
+  "<div class='card opinion "+dirCls+"'><h2>رأي الاتجاه"+closedTag+"</h2>"
+  +"<div class='verdict'>"+opinions.direction.text+"</div>"
+  +opinions.direction.factors.map(function(f){
+   return "<div class='factor'><span>"+f.name+"</span><span class='state'>"+f.state+"</span></div>";
+  }).join("")
+  +"<div class='small'>احتمال تقريبي للاتجاه فقط، ليست إشارة دخول.</div></div>"
+  +"<div class='card opinion "+zoneCls+"'><h2>رأي المناطق"+closedTag+"</h2>"
+  +"<div class='verdict'>"+opinions.zones.text+"</div>"
+  +opinionZoneHtml(opinions.zones.buyZone,"buy")
+  +opinionZoneHtml(opinions.zones.sellZone,"sell")
+  +(opinions.conflict?"<div class='conflict'>"+opinions.conflictText+"</div>":"")
+  +"<div class='small'>مراقبة ارتداد من المناطق فقط، ليست إشارة دخول.</div></div>";
+ if(res.entry&&!res.near){
+  $("signalBox").innerHTML=[["الدخول",fmt(res.entry)],["الستوب",fmt(res.stop)],
+   ["الهدف الأول",fmt(res.target)],["الإلغاء وراء",fmt(res.invalidation)],
+   ["نسبة الهدف للستوب",fmt(res.ratio,2)]].map(function(x){
+   return "<div class='kv'><div class='k'>"+x[0]+"</div><div class='v'>"+x[1]+"</div></div>";}).join("");
+  if(res.decision==="buy"||res.decision==="sell"){
+   var key=res.decision+"-"+res.trigger.retestTime+"-"+fmt(res.entry);
+   if(!log.some(function(x){return x.key===key;})){
+    log.unshift({key:key,time:new Date().toISOString(),dir:res.decision,score:res.score,
+     entry:res.entry,stop:res.stop,target:res.target});
+    log=log.slice(0,100);saveJSON("btcLog",log);}}
+ }else $("signalBox").innerHTML="";
+ $("conds").innerHTML=res.conds.length?res.conds.map(function(c){
+  return "<div class='cond'><span>"+c.name+"</span><span class='"+(c.ok?"yes":"no")+"'>"
+   +(c.ok?"نعم":"لا")+"</span></div>";}).join("")
+  :"<div class='small'>تظهر الشروط عند عمل السوق وتوفر البيانات.</div>";
+ var biasTxt=bias===1?"صاعد":bias===-1?"هابط":"مختلط";
+ $("reads").innerHTML=[["الانحياز H4/H1",biasTxt],["VWAP",fmt(vw?vw.vwap:null)],
+  ["POC تقريبي",fmt(vp?vp.poc:null)],["VAH / VAL",fmt(vp?vp.vah:null)+" / "+fmt(vp?vp.val:null)],
+  ["CVD تقريبي (ميل)",fmt(cvd.slope,0)],["ATR M15",fmt(atrV)],
+  ["Camarilla R3/S3",fmt(cam.R3)+" / "+fmt(cam.S3)],
+  ["كاماريلا من شمعة يوم",camDate?camDate+" (مغلقة، تحديث يومي تلقائي)":"غير متاحة بعد"],
+  ["فيبوناتشي H1 38.2/50/61.8",fib?fmt(fib.f382)+" / "+fmt(fib.f50)+" / "+fmt(fib.f618)
+    :"فيبوناتشي غير واضح حاليًا"],
+  ["موجة فيبوناتشي H1",fib?(fib.direction==="up"?"صاعدة":"هابطة")
+    +" — قاع "+fmt(fib.low)+"، قمة "+fmt(fib.high):"لا موجة واضحة كفاية"],
+  ["DXY",state.dxy?fmt(state.dxy.mid,3)+(dxyStale?" (قديم/مغلق)":""):"غير متاح"],
+  ["أقرب شراء قوية H4/H1",zonesRes.nearestStrongBuy?zonesRes.nearestStrongBuy.kind+" "+zonesRes.nearestStrongBuy.tf+" "
+    +fmt(zonesRes.nearestStrongBuy.bottom)+"–"+fmt(zonesRes.nearestStrongBuy.top)
+    +" (مسافة "+fmt(zonesRes.nearestStrongBuy.distance)+")":"لا منطقة"],
+  ["أقرب بيع قوية H4/H1",zonesRes.nearestStrongSell?zonesRes.nearestStrongSell.kind+" "+zonesRes.nearestStrongSell.tf+" "
+    +fmt(zonesRes.nearestStrongSell.bottom)+"–"+fmt(zonesRes.nearestStrongSell.top)
+    +" (مسافة "+fmt(zonesRes.nearestStrongSell.distance)+")":"لا منطقة"],
+  ["أقرب شراء M15",zonesRes.nearestM15Buy?zonesRes.nearestM15Buy.kind+" "
+    +fmt(zonesRes.nearestM15Buy.bottom)+"–"+fmt(zonesRes.nearestM15Buy.top)
+    +" (مسافة "+fmt(zonesRes.nearestM15Buy.distance)+")":"لا منطقة"],
+  ["أقرب بيع M15",zonesRes.nearestM15Sell?zonesRes.nearestM15Sell.kind+" "
+    +fmt(zonesRes.nearestM15Sell.bottom)+"–"+fmt(zonesRes.nearestM15Sell.top)
+    +" (مسافة "+fmt(zonesRes.nearestM15Sell.distance)+")":"لا منطقة"],
+  ["قمة/قاع آسيا",fmt(asiaHigh)+" / "+fmt(asiaLow)]].map(function(x){
+  return "<div class='kv'><div class='k'>"+x[0]+"</div><div class='v'>"+x[1]+"</div></div>";}).join("");
+ $("news").textContent=nextNews?("أقرب خبر قوي USD/EUR/GBP: "+nextNews.currency+" "
+  +nextNews.name+" — "+syriaTime(nextNews.time)+" بتوقيت سوريا"):"لا خبر قوي قريب ظاهر عند المصدر.";
+ var levels=[];
+ wl.forEach(function(w){levels.push({label:(w.side==="call"?"مقاومة Call":"دعم Put")
+   +(w.oi>=strong?" قوي":""),level:w.level,oi:w.oi,chg:w.oiChange,cls:w.side==="call"?"res":"sup"});});
+ if(cam.R3)levels.push({label:"مقاومة Camarilla R3",level:cam.R3,cls:"res"});
+ if(cam.S3)levels.push({label:"دعم Camarilla S3",level:cam.S3,cls:"sup"});
+ [zonesRes.nearestStrongBuy,zonesRes.nearestStrongSell,
+  zonesRes.nearestM15Buy,zonesRes.nearestM15Sell].forEach(function(z){
+  if(!z)return;
+  levels.push({label:(z.side==="buy"?"منطقة شراء ":"منطقة بيع ")+z.kind
+    +(z.approx?" تقريبية":"")+" "+z.tf+" "+fmt(z.bottom)+"–"+fmt(z.top)
+    +(closed?" (بيانات قديمة)":""),
+   level:z.mid,cls:z.side==="buy"?"sup":"res"});
+ });
+ if(vw)levels.push({label:price>=vw.vwap?"دعم VWAP":"مقاومة VWAP",level:vw.vwap,cls:price>=vw.vwap?"sup":"res"});
+ levels.sort(function(a,b){return b.level-a.level;});
+ var html="",inserted=false;
+ levels.forEach(function(l){
+  if(price&&!inserted&&l.level<price){html+="<div class='now'><span>السعر الحالي</span><span>"+fmt(price)+"</span></div>";inserted=true;}
+  html+="<div class='"+l.cls+"'><span>"+l.label+(l.oi?" — OI "+fmt(l.oi,0):"")
+   +(l.chg!=null?" — OI Change "+fmt(l.chg,0):"")+"</span><span>"+fmt(l.level)
+   +(price?" ("+fmt(l.level-price)+")":"")+"</span></div>";});
+ if(price&&!inserted)html+="<div class='now'><span>السعر الحالي</span><span>"+fmt(price)+"</span></div>";
+ $("ladder").innerHTML=html||"<div class='small'>لا مستويات بعد.</div>";
+$("log").innerHTML=log.length?log.map(function(x){
+  return "<div>"+syriaTime(x.time)+" — "+(x.dir==="buy"?"شراء":"بيع")+" "+x.score
+   +"/5، دخول "+fmt(x.entry)+"، ستوب "+fmt(x.stop)+"، هدف "+fmt(x.target)+"</div>";}).join("")
+  :"<div class='small'>لا إشارات مسجلة بعد.</div>";
+}
+function cycle(){refreshQuote().then(render);}
+function cycleBars(){refreshBars().then(render);}
+cycle();cycleBars();
+setInterval(cycle,20000);
+setInterval(cycleBars,60000);
+}
+</script>
+</body>
+</html>
