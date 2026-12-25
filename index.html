@@ -114,9 +114,7 @@ h2{font-size:17px;margin:0 0 10px}
 من آخر موجة واضحة، وVWAP وPOC/VAH/VAL ومناطق Order Block/FVG تتحدث مع الشموع،
 بلا إدخال يدوي. جدران الخيارات وحدها هنا من ملف CME اليومي للاستيراد؛
 التحديث التلقائي من CME/Barchart يبقى في نسخة Muse.
-بطاقة «رأي الاتجاه» احتمال تقريبي من 4 عوامل، وبطاقة «رأي المناطق» مراقبة
-ارتداد من أقرب دعم ومقاومة؛ البطاقتان لا تغيّران قرار الإشارة 4/5،
-وتعارضهما يعني الانتظار. الإشارة عند إغلاق شمعة إعادة الاختبار،
+مجموعتان مختلفتان بلا عامل مكرر: «المناطق والمستويات» فيها مناطق Order Block/FVG والالتقاء وكاماريلا وفيبوناتشي وجدران الخيارات، و«القيمة والزخم» فيها VWAP وPOC وVAH/VAL وCVD والانحياز والدولار؛ المجموعتان لا تغيّران قرار الإشارة 4/5، وتعارضهما يعني الانتظار. الإشارة عند إغلاق شمعة إعادة الاختبار،
 وسعر التنفيذ والسبريد على منصتك مسؤوليتك.
 لا لوت ولا نسبة مخاطرة محسوبة هنا.
 </div>
@@ -426,42 +424,60 @@ function confluenceAlert(conf,price,atrV,blocked){
    +c.bottom.toFixed(2)+" – "+c.top.toFixed(2)
    +" ("+c.factors.join(" + ")+") — مراقبة ارتداد، ليست إشارة دخول"};
 }
-/* ===== بطاقتا رأي: الاتجاه والمناطق، للمراقبة فقط ولا تغيّران قرار الإشارة ===== */
-function directionOpinion(input){
+/* ===== مجموعتا رأي مختلفتان: المناطق والمستويات، والقيمة والزخم =====
+   لا عامل رأي مكرر بين المجموعتين، وللمراقبة فقط ولا تغيّران قرار الإشارة. */
+function valueMomentumOpinion(input){
  input=input||{};
  var factors=[];
  var biasDir=input.bias>0?1:input.bias<0?-1:0;
  factors.push({name:"انحياز H4/H1",dir:biasDir,
   state:biasDir>0?"↑ شرائي":biasDir<0?"↓ بيعي":"↔ مختلط"});
- var locDir=0,locState="↔ بين VWAP وPOC";
- if(input.price!=null&&input.vwap!=null&&input.poc!=null){
-  if(input.price>input.vwap&&input.price>input.poc){locDir=1;locState="↑ فوق VWAP وPOC";}
-  else if(input.price<input.vwap&&input.price<input.poc){locDir=-1;locState="↓ تحت VWAP وPOC";}
- }else locState="↔ غير متاح";
- factors.push({name:"موقع السعر من VWAP وPOC",dir:locDir,state:locState});
+ var vwapDir=0,vwapState="↔ غير متاح";
+ if(input.price!=null&&input.vwap!=null){
+  vwapDir=input.price>input.vwap?1:input.price<input.vwap?-1:0;
+  vwapState=vwapDir>0?"↑ السعر فوق VWAP":vwapDir<0?"↓ السعر تحت VWAP":"↔ عند VWAP";
+ }
+ factors.push({name:"VWAP",dir:vwapDir,state:vwapState});
+ var pocDir=0,pocState="↔ غير متاح";
+ if(input.price!=null&&input.poc!=null){
+  if(input.vah!=null&&input.price>input.vah){pocDir=1;pocState="↑ فوق VAH وPOC";}
+  else if(input.val!=null&&input.price<input.val){pocDir=-1;pocState="↓ تحت VAL وPOC";}
+  else if(input.price>input.poc){pocDir=1;pocState="↑ فوق POC داخل القيمة";}
+  else if(input.price<input.poc){pocDir=-1;pocState="↓ تحت POC داخل القيمة";}
+  else pocState="↔ عند POC";
+ }
+ factors.push({name:"POC وVAH/VAL",dir:pocDir,state:pocState});
  var cvdDir=input.cvdSlope>0?1:input.cvdSlope<0?-1:0;
  factors.push({name:"CVD التقريبي",dir:cvdDir,
   state:cvdDir>0?"↑ شرائي":cvdDir<0?"↓ بيعي":"↔ متعادل"});
- var dxyDir=input.dxyChg<-0.03?1:input.dxyChg>0.03?-1:0;
- factors.push({name:"الدولار DXY",dir:dxyDir,
-  state:dxyDir>0?"↑ الدولار نازل":dxyDir<0?"↓ الدولار طالع":"↔ الدولار ثابت تقريبًا"});
+ var dxyDir=0,dxyState="↔ الدولار ثابت تقريبًا";
+ if(input.dxyStale)dxyState="↔ قديم/مغلق — لا يصوّت";
+ else if(input.dxyChg<-0.03){dxyDir=1;dxyState="↑ الدولار نازل";}
+ else if(input.dxyChg>0.03){dxyDir=-1;dxyState="↓ الدولار طالع";}
+ factors.push({name:"الدولار DXY",dir:dxyDir,state:dxyState});
  var buyCount=factors.filter(function(f){return f.dir>0;}).length;
  var sellCount=factors.filter(function(f){return f.dir<0;}).length;
  var verdict=buyCount>sellCount?"buy":sellCount>buyCount?"sell":"neutral";
  var count=verdict==="buy"?buyCount:verdict==="sell"?sellCount:buyCount;
- var text=verdict==="buy"?"الاتجاه شرائي "+buyCount+" من 4":
-  verdict==="sell"?"الاتجاه بيعي "+sellCount+" من 4":
-  "الاتجاه متعادل/غير واضح "+buyCount+"-"+sellCount+" من 4";
+ var text=verdict==="buy"?"القيمة والزخم شرائيان "+buyCount+" من 5":
+  verdict==="sell"?"القيمة والزخم بيعيان "+sellCount+" من 5":
+  "القيمة والزخم متعادلان/غير واضحين "+buyCount+"-"+sellCount+" من 5";
  return{factors:factors,buyCount:buyCount,sellCount:sellCount,
   verdict:verdict,count:count,text:text};
+}
+function groupFactorVisible(label){
+ /* POC وVAH/VAL وVWAP عوامل مجموعة القيمة والزخم فقط، فلا تُعرض في الأولى
+    وإن بقيت داخل حساب الالتقاء الداخلي. */
+ return !/VWAP|POC|VAH|VAL/.test(label);
 }
 function opinionZoneCandidate(confList,zones,side){
  var candidates=[];
  (confList||[]).forEach(function(c){
+  var shown=(c.factors||[]).filter(groupFactorVisible);
   candidates.push({side:side,bottom:c.bottom,top:c.top,distance:c.distance,
-   factorCount:c.factorCount,strength:c.strength,
+   factorCount:c.factorCount,displayFactorCount:shown.length,strength:c.strength,
    label:(side==="buy"?"دعم التقاء":"مقاومة التقاء"),
-   factors:c.factors.slice()});
+   factors:shown});
  });
  (zones||[]).forEach(function(z){
   if(!z)return;
@@ -469,7 +485,7 @@ function opinionZoneCandidate(confList,zones,side){
    return z.bottom<=c.top&&z.top>=c.bottom;});
   if(overlaps)return;
   candidates.push({side:side,bottom:z.bottom,top:z.top,distance:z.distance,
-   factorCount:1,strength:z.tf==="H4"?2.5:z.tf==="H1"?2:1,
+   factorCount:1,displayFactorCount:1,strength:z.tf==="H4"?2.5:z.tf==="H1"?2:1,
    label:(side==="buy"?"منطقة شراء ":"منطقة بيع ")+z.kind+(z.approx?" تقريبية":"")+" "+z.tf,
    factors:[z.kind+(z.approx?" تقريبية":"")+" "+z.tf]});
  });
@@ -477,7 +493,7 @@ function opinionZoneCandidate(confList,zones,side){
   .sort(function(a,b){return (a.distance-b.distance)||(b.strength-a.strength);});
  return candidates.length?candidates[0]:null;
 }
-function zonesOpinion(conf,zonesResult,price,atrV){
+function levelsOpinion(conf,zonesResult,price,atrV){
  conf=conf||{};zonesResult=zonesResult||{};
  var allConf=conf.all||[];
  var buyConf=allConf.length?allConf.filter(function(c){return c.side==="support";}):conf.supports;
@@ -505,19 +521,25 @@ function zonesOpinion(conf,zonesResult,price,atrV){
 }
 function opinionCards(input){
  input=input||{};
- var direction=directionOpinion(input);
- var zones=zonesOpinion(input.conf,input.zonesResult,input.price,input.atr);
- var conflict=(direction.verdict==="buy"&&zones.sellStrong)||
-  (direction.verdict==="sell"&&zones.buyStrong);
- return{direction:direction,zones:zones,conflict:conflict,
-  conflictText:conflict?"البطاقتان متعارضتان — استنى":""};
+ var levels=levelsOpinion(input.conf,input.zonesResult,input.price,input.atr);
+ var value=valueMomentumOpinion(input);
+ var conflict=(levels.verdict==="buy"&&value.verdict==="sell")||
+  (levels.verdict==="sell"&&value.verdict==="buy");
+ var agree=(levels.verdict==="buy"&&value.verdict==="buy")||
+  (levels.verdict==="sell"&&value.verdict==="sell");
+ var summaryText=conflict?"جمع المجموعتين: المجموعتان متعارضتان — استنى":
+  agree?"جمع المجموعتين: متفقتان "+(levels.verdict==="buy"?"شرائيًا":"بيعيًا")+" — والدخول بعده بده 4/5 مع محفز":
+  "جمع المجموعتين: لا اتفاق كامل بعد — استنى اكتمال 4/5 مع محفز";
+ return{levels:levels,value:value,zones:levels,direction:value,
+  conflict:conflict,agree:agree,summaryText:summaryText,
+  conflictText:conflict?"المجموعتان متعارضتان — استنى":""};
 }
 if(typeof module!=="undefined"&&module.exports){
  module.exports={ema:ema,atr:atr,camarilla:camarilla,lastClosedDay:lastClosedDay,fibonacciH1:fibonacciH1,vwapCalc:vwapCalc,volumeProfile:volumeProfile,
   cvdCalc:cvdCalc,biasOf:biasOf,findTrigger:findTrigger,evaluate:evaluate,
   zonesFromBars:zonesFromBars,findZones:findZones,zoneAlert:zoneAlert,zoneDistance:zoneDistance,
   buildConfluence:buildConfluence,confluenceAlert:confluenceAlert,
-  directionOpinion:directionOpinion,zonesOpinion:zonesOpinion,opinionCards:opinionCards};
+  valueMomentumOpinion:valueMomentumOpinion,levelsOpinion:levelsOpinion,opinionCards:opinionCards};
 }
 /* ===== الواجهة والجلب ===== */
 if(typeof document!=="undefined"){
@@ -621,7 +643,8 @@ function render(){
  var biasH1=biasOf(state.h1),biasH4=biasOf(state.h4);
  var bias=(biasH1===1&&biasH4===1)?1:(biasH1===-1&&biasH4===-1)?-1:0;
  var dxyC=state.dxyBars.filter(function(b){return !b.isOpen;});
- var dxyChg=dxyC.length>4?dxyC[dxyC.length-1].close-dxyC[dxyC.length-5].close:0;
+ var dxyStale=!state.dxy||state.dxy.stale||(state.dxy.quoteAgeSeconds||0)>180;
+ var dxyChg=(!dxyStale&&dxyC.length>4)?dxyC[dxyC.length-1].close-dxyC[dxyC.length-5].close:0;
  var wl=wallLevels(),strong=walls.strongOi||1000;
  var lastM15=state.m15.filter(function(b){return !b.isOpen;}).pop();
  var wallBroken=0;
@@ -717,40 +740,51 @@ function render(){
  }
  $("confluence").innerHTML=confHtml(conf.resistances,"resistance")
   +confHtml(conf.supports,"support");
- /* بطاقتا رأي تحت القرار الكبير: احتمال اتجاه ومناطق ارتداد، لا إشارة دخول */
+ /* مجموعتا رأي مختلفتان تحت القرار الكبير، للمراقبة فقط */
  var opinions=opinionCards({bias:bias,price:price,vwap:vw?vw.vwap:null,
-  poc:vp?vp.poc:null,cvdSlope:cvd.slope,dxyChg:dxyChg,
+  poc:vp?vp.poc:null,vah:vp?vp.vah:null,val:vp?vp.val:null,
+  cvdSlope:cvd.slope,dxyChg:dxyChg,dxyStale:dxyStale,
   conf:conf,zonesResult:zonesRes,atr:atrV});
  var closedTag=closed?" (السوق مغلق)":"";
- var dirCls=opinions.direction.verdict==="buy"?"op-buy":
-  opinions.direction.verdict==="sell"?"op-sell":"op-neutral";
- var zoneCls=opinions.zones.verdict==="buy"?"op-buy":
-  opinions.zones.verdict==="sell"?"op-sell":"op-neutral";
+ var levelCls=opinions.levels.verdict==="buy"?"op-buy":
+  opinions.levels.verdict==="sell"?"op-sell":"op-neutral";
+ var valueCls=opinions.value.verdict==="buy"?"op-buy":
+  opinions.value.verdict==="sell"?"op-sell":"op-neutral";
  function opinionZoneHtml(z,side){
   if(!z)return "<div class='zone-line "+(side==="buy"?"sup":"res")+"'>"
-   +(side==="buy"?"أقرب منطقة شراء: لا منطقة واضحة":"أقرب منطقة بيع: لا منطقة واضحة")+"</div>";
+   +(side==="buy"?"أقرب منطقة شراء/دعم: لا منطقة واضحة":"أقرب منطقة بيع/مقاومة: لا منطقة واضحة")+"</div>";
   return "<div class='zone-line "+(side==="buy"?"sup":"res")+"'><b>"
-   +(side==="buy"?"أقرب منطقة شراء: ":"أقرب منطقة بيع: ")+z.label+"</b><br>"
+   +(side==="buy"?"أقرب منطقة شراء/دعم: ":"أقرب منطقة بيع/مقاومة: ")+z.label+"</b><br>"
    +fmt(z.bottom)+" – "+fmt(z.top)+" | المسافة "+fmt(z.distance)
-   +" | القوة "+z.factorCount+(z.factorCount===1?" عامل":" عوامل")
-   +"<br>"+z.factors.join(" + ")+"</div>";
+   +" | القوة "+fmt(z.strength,1)
+   +(z.factors.length?"<br>"+z.factors.join(" + "):"")+"</div>";
  }
  $("opinionCards").innerHTML=
-  "<div class='card opinion "+dirCls+"'><h2>رأي الاتجاه"+closedTag+"</h2>"
-  +"<div class='verdict'>"+opinions.direction.text+"</div>"
-  +opinions.direction.factors.map(function(f){
+  "<div class='card opinion'><div class='verdict'>"+opinions.summaryText+"</div>"
+  +"<div class='small'>القرار الكبير فوق يجمع المجموعتين، والدخول فقط عند 4/5 مع محفز مكتمل وهدف لا يقل عن 1.5 ضعف الستوب.</div></div>"
+  +"<div class='card opinion "+levelCls+"'><h2>المجموعة الأولى: المناطق والمستويات"+closedTag+"</h2>"
+  +"<div class='verdict'>"+opinions.levels.text+"</div>"
+  +opinionZoneHtml(opinions.levels.buyZone,"buy")
+  +opinionZoneHtml(opinions.levels.sellZone,"sell")
+  +"<div class='small'>مناطق Order Block/FVG على H4/H1/M15 ومستويات الالتقاء.<br>"
+  +"كاماريلا R3/S3: "+fmt(cam.R3)+" / "+fmt(cam.S3)
+  +(camDate?" (من شمعة "+camDate+")":"")+"<br>"
+  +"فيبوناتشي H1 38.2/50/61.8: "+(fib?fmt(fib.f382)+" / "+fmt(fib.f50)+" / "+fmt(fib.f618):"غير واضح حاليًا")+"<br>"
+  +(wl.length?"جدران خيارات OI وOI Change: "+wl.map(function(w){return (w.side==="call"?"Call مقاومة ":"Put دعم ")+fmt(w.level)+(w.oi?" OI "+fmt(w.oi,0):"")+(w.oiChange!=null?"، OI Change "+fmt(w.oiChange,0):"");}).join(" | "):"جدران خيارات OI وOI Change: لا جدران محفوظة بعد — تأتي من ملف CME اليومي")
+  +"<br>مراقبة ارتداد من المناطق والمستويات فقط، ليست إشارة دخول.</div></div>"
+  +"<div class='card opinion "+valueCls+"'><h2>المجموعة الثانية: القيمة والزخم"+closedTag+"</h2>"
+  +"<div class='verdict'>"+opinions.value.text+"</div>"
+  +opinions.value.factors.map(function(f){
    return "<div class='factor'><span>"+f.name+"</span><span class='state'>"+f.state+"</span></div>";
   }).join("")
-  +"<div class='small'>احتمال تقريبي للاتجاه فقط، ليست إشارة دخول.</div></div>"
-  +"<div class='card opinion "+zoneCls+"'><h2>رأي المناطق"+closedTag+"</h2>"
-  +"<div class='verdict'>"+opinions.zones.text+"</div>"
-  +opinionZoneHtml(opinions.zones.buyZone,"buy")
-  +opinionZoneHtml(opinions.zones.sellZone,"sell")
-  +(opinions.conflict?"<div class='conflict'>"+opinions.conflictText+"</div>":"")
-  +"<div class='small'>مراقبة ارتداد من المناطق فقط، ليست إشارة دخول.</div></div>";
+  +"<div class='small'>أصوات قيمة وزخم فقط، ليست إشارة دخول.</div></div>"
+;
  if(res.entry&&!res.near){
-  $("signalBox").innerHTML=[["الدخول",fmt(res.entry)],["الستوب",fmt(res.stop)],
-   ["الهدف الأول",fmt(res.target)],["الإلغاء وراء",fmt(res.invalidation)],
+
+  var hypo=(res.decision!=="buy"&&res.decision!=="sell");
+  $("signalBox").innerHTML=(hypo?"<div class='small'><b>افتراضي للمراقبة فقط — ليست إشارة دخول، القرار استنى.</b></div>":"")
+   +[[hypo?"الدخول الافتراضي للمراقبة فقط":"الدخول",fmt(res.entry)],[hypo?"الستوب الافتراضي":"الستوب",fmt(res.stop)],
+   [hypo?"الهدف الافتراضي":"الهدف الأول",fmt(res.target)],["الإلغاء وراء",fmt(res.invalidation)],
    ["نسبة الهدف للستوب",fmt(res.ratio)]].map(function(x){
    return "<div class='kv'><div class='k'>"+x[0]+"</div><div class='v'>"+x[1]+"</div></div>";}).join("");
   if(res.decision==="buy"||res.decision==="sell"){
@@ -774,7 +808,7 @@ function render(){
     :"فيبوناتشي غير واضح حاليًا"],
   ["موجة فيبوناتشي H1",fib?(fib.direction==="up"?"صاعدة":"هابطة")
     +" — قاع "+fmt(fib.low)+"، قمة "+fmt(fib.high):"لا موجة واضحة كفاية"],
-  ["DXY",state.dxy?fmt(state.dxy.mid,3):"غير متاح"],
+  ["DXY",state.dxy?fmt(state.dxy.mid,3)+(dxyStale?" (قديم/مغلق)":""):"غير متاح"],
   ["GLD / GDX","غير متاح عند المصدر"],
   ["أقرب شراء قوية H4/H1",zonesRes.nearestStrongBuy?zonesRes.nearestStrongBuy.kind+" "+zonesRes.nearestStrongBuy.tf+" "
     +fmt(zonesRes.nearestStrongBuy.bottom)+"–"+fmt(zonesRes.nearestStrongBuy.top)
