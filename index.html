@@ -15,6 +15,7 @@ h1{font-size:20px;margin:4px 0 2px}.sub{color:var(--mut);font-size:13px;margin-b
 .d-buy{background:#0e2e1c;border-color:var(--green)}.d-buy .word{color:#3ddc84}
 .d-sell{background:#331416;border-color:var(--red)}.d-sell .word{color:#ff7b72}
 .d-wait{background:#33290c;border-color:var(--yellow)}.d-wait .word{color:#ffd54d}
+.d-near{background:#3a2408;border-color:#e07b1f}.d-near .word{color:#ffb15e;font-size:34px}
 .d-grey{background:#22262c;border-color:var(--grey)}.d-grey .word{color:#c7ced8}
 .price{font-size:30px;font-weight:700;text-align:center;margin-top:10px}
 .meta{text-align:center;color:var(--mut);font-size:13px;margin-top:4px;line-height:1.7}
@@ -144,7 +145,7 @@ function findTrigger(bars,levels,dir,atrV){
 }
 function evaluate(input){
  var price=input.price,atrV=input.atr;
- var out={decision:"wait",why:"",score:0,conds:[],dir:0};
+ var out={decision:"wait",why:"",score:0,conds:[],dir:0,near:false,missing:[],watchDir:0};
  if(input.closed){out.decision="closed";out.why="السوق مغلق / بيانات قديمة — لا إشارة من آخر سعر";return out;}
  if(input.kill){out.decision="cancelled";out.why="موقوف يدويًا: خبر قوي أو سيولة خفيفة";return out;}
  if(input.newsBlock){out.decision="cancelled";out.why="نافذة خبر قوي قريبة — استنى بعد الخبر";return out;}
@@ -165,11 +166,23 @@ function evaluate(input){
   {name:"داخل Killzone وDXY لا يعاكس",ok:input.inKillzone&&!input.dxyAgainst(dir)}
  ];
  out.conds=conds;out.score=conds.filter(function(x){return x.ok;}).length;out.dir=dir;out.trigger=trig;
+ out.missing=conds.filter(function(x){return !x.ok;}).map(function(x){return x.name;});
+ /* اتجاه محتمل للمراقبة فقط: من محفز مكتمل، أو من انحياز واضح بلا محفز */
+ out.watchDir=trig?dir:(input.bias!==0?input.bias:0);
+ /* جدار مخترق يمنع عكس الحركة، ويتقدّم على تنبيه القرب */
+ if(trig&&input.wallBroken&&input.wallBroken===-dir){out.decision="cancelled";
+  out.why="جدار قوي مخترق "+(input.wallBroken>0?"صعودًا":"هبوطًا")+" — لا تعاكس الاختراق";return out;}
+ /* تنبيه قرب 3/5 للمراقبة فقط: لا إشارة ولا دخول/ستوب/هدف ولا تسجيل كصفقة.
+    السوق المغلق ومفتاح الإيقاف وحجب الأخبار رجعت أعلاه قبل حساب النقاط،
+    فلا يظهر التنبيه أثناءها. */
+ if(out.score===3&&!(input.wallBroken&&input.wallBroken===-dir)){
+  out.near=true;
+  out.why="قريب من الإشارة 3/5 — مراقبة فقط، ليست إشارة دخول. الناقص: "+out.missing.join("، ")
+   +(out.watchDir?" — اتجاه محتمل للمراقبة: "+(out.watchDir>0?"شراء":"بيع"):"");
+  return out;
+ }
  if(!trig){out.why="لا محفز مكتمل بعد — استنى سحبًا وإزاحة وإعادة اختبار";return out;}
  if(out.score<4){out.why="المحفز موجود لكن النقاط "+out.score+"/5 أقل من 4";return out;}
- /* جدار مخترق يمنع عكس الحركة */
- if(input.wallBroken&&input.wallBroken===-dir){out.decision="cancelled";
-  out.why="جدار قوي مخترق "+(input.wallBroken>0?"صعودًا":"هبوطًا")+" — لا تعاكس الاختراق";return out;}
  var stop=trig.extreme-dir*0.10*atrV;
  var cands=[input.vwap,input.poc,input.vah,input.val,input.asiaHigh,input.asiaLow,
             input.prevHigh,input.prevLow,input.cam.R3,input.cam.S3,input.cam.R4,input.cam.S4]
@@ -314,15 +327,17 @@ function render(){
    return c.length?c[0].level:null;}});
  var words={buy:"شراء",sell:"بيع",wait:"استنى",cancelled:"ملغي",closed:"السوق مغلق"};
  var cls={buy:"d-buy",sell:"d-sell",wait:"d-wait",cancelled:"d-grey",closed:"d-grey"};
- $("decision").className="decision "+cls[res.decision];
- $("decision").innerHTML="<div class='word'>"+words[res.decision]+"</div><div class='why'>"
-  +res.why+" — النقاط "+res.score+"/5</div>";
+ /* تنبيه قرب 3/5 برتقالي للمراقبة فقط، لا يغيّر القرار ولا يُسجَّل كإشارة */
+ var word=res.near?"قريب من الإشارة 3/5":words[res.decision];
+ $("decision").className="decision "+(res.near?"d-near":cls[res.decision]);
+ $("decision").innerHTML="<div class='word'>"+word+"</div><div class='why'>"
+  +res.why+(res.near?"":" — النقاط "+res.score+"/5")+"</div>";
  $("price").textContent=price?fmt(price):"—";
  $("meta").innerHTML="آخر تحديث بيانات: "+(q?syriaTime(q.lastQuoteAt||q.timestamp):"—")
   +" بتوقيت سوريا<br>عمر البيانات: "+(q&&q.quoteAgeSeconds!=null?Math.round(q.quoteAgeSeconds/60)+" دقيقة":"—")
   +" | السبريد: "+(q?fmt(q.spread):"—")+" | الجلسة: "+session
   +(state.err?"<br>"+state.err:"");
- if(res.entry){
+ if(res.entry&&!res.near){
   $("signalBox").innerHTML=[["الدخول",fmt(res.entry)],["الستوب",fmt(res.stop)],
    ["الهدف الأول",fmt(res.target)],["الإلغاء وراء",fmt(res.invalidation)],
    ["نسبة الهدف للستوب",fmt(res.ratio)]].map(function(x){
