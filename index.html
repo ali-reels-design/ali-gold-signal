@@ -527,12 +527,29 @@ function opinionCards(input){
   (levels.verdict==="sell"&&value.verdict==="buy");
  var agree=(levels.verdict==="buy"&&value.verdict==="buy")||
   (levels.verdict==="sell"&&value.verdict==="sell");
- var summaryText=conflict?"جمع المجموعتين: المجموعتان متعارضتان — استنى":
-  agree?"جمع المجموعتين: متفقتان "+(levels.verdict==="buy"?"شرائيًا":"بيعيًا")+" — والدخول بعده بده 4/5 مع محفز":
-  "جمع المجموعتين: لا اتفاق كامل بعد — استنى اكتمال 4/5 مع محفز";
+ var summaryBody;
+ if(value.verdict==="buy"&&levels.verdict==="sell")
+  summaryBody="الزخم شرائي لكن السعر عند مقاومة — لا شراء من هنا، استنى تراجعًا لدعم أو كسرًا وإعادة اختبار";
+ else if(value.verdict==="sell"&&levels.verdict==="buy")
+  summaryBody="الزخم بيعي لكن السعر عند دعم — لا بيع من هنا، استنى صعودًا لمقاومة أو كسرًا وإعادة اختبار";
+ else if(agree&&levels.verdict==="buy")
+  summaryBody="المجموعتان متفقتان شرائيًا — الاتجاه والموقع معًا، لكن لا دخول إلا باكتمال شروط الخطة";
+ else if(agree&&levels.verdict==="sell")
+  summaryBody="المجموعتان متفقتان بيعيًا — الاتجاه والموقع معًا، لكن لا دخول إلا باكتمال شروط الخطة";
+ else if(value.verdict==="neutral"&&levels.verdict==="buy")
+  summaryBody="القيمة والزخم متعادلان والمناطق تميل للشراء من دعم — لا إشارة حتى يحسم الزخم";
+ else if(value.verdict==="neutral"&&levels.verdict==="sell")
+  summaryBody="القيمة والزخم متعادلان والمناطق تميل للبيع من مقاومة — لا إشارة حتى يحسم الزخم";
+ else if(levels.verdict==="none"&&value.verdict==="buy")
+  summaryBody="المناطق غير حاسمة بلا منطقة قريبة قوية والقيمة والزخم شرائيان — لا إشارة حتى يظهر موقع واضح";
+ else if(levels.verdict==="none"&&value.verdict==="sell")
+  summaryBody="المناطق غير حاسمة بلا منطقة قريبة قوية والقيمة والزخم بيعيان — لا إشارة حتى يظهر موقع واضح";
+ else
+  summaryBody="القيمة والزخم متعادلان والمناطق غير حاسمة — لا إشارة حتى تحسم إحدى المجموعتين";
+ var summaryText="جمع المجموعتين: "+summaryBody;
  return{levels:levels,value:value,zones:levels,direction:value,
   conflict:conflict,agree:agree,summaryText:summaryText,
-  conflictText:conflict?"المجموعتان متعارضتان — استنى":""};
+  conflictText:conflict?summaryBody:""};
 }
 if(typeof module!=="undefined"&&module.exports){
  module.exports={ema:ema,atr:atr,camarilla:camarilla,lastClosedDay:lastClosedDay,fibonacciH1:fibonacciH1,vwapCalc:vwapCalc,volumeProfile:volumeProfile,
