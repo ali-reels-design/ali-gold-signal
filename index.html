@@ -65,7 +65,7 @@ h2{font-size:17px;margin:0 0 10px}
 <div class="small" id="news" style="margin-top:8px"></div></div>
 
 <div class="card"><h2>مستويات الالتقاء</h2><div id="confluence"></div>
-<div class="small">مستوى واحد التقت عنده عدة عوامل: جدار خيارات وكاماريلا ومنطقة وغيرها. للمراقبة والارتداد المحتمل فقط، ليست إشارة دخول.</div></div>
+<div class="small">مستوى واحد التقت عنده عدة عوامل: جدار خيارات وكاماريلا وفيبوناتشي ومنطقة وغيرها. للمراقبة والارتداد المحتمل فقط، ليست إشارة دخول.</div></div>
 
 <div class="card"><h2>سلّم المستويات</h2><div class="ladder" id="ladder"></div>
 <div class="small">المقاومة بالأحمر والدعم بالأخضر، والكلمة مكتوبة بجانب كل مستوى.</div></div>
@@ -75,8 +75,8 @@ h2{font-size:17px;margin:0 0 10px}
   <input type="checkbox" id="kill"></div>
 </div>
 
-<div class="card"><h2>جدران الخيارات اليومية (إدخال يدوي)</h2>
-<div class="small">انسخ أقوى الجدران من رسالة CME/Barchart اليومية. المستوى إما مكافئ للفوري جاهزًا (اترك فرق الأساس صفرًا) أو Strike آجل كما هو مع فرق الأساس = الفوري − الآجل. تُحفظ على هذا الجهاز فقط.</div>
+<div class="card"><h2>جدران الخيارات اليومية</h2>
+<div class="small">تأتي من ملف CME اليومي: نزّل ملف الجدران من الرسالة اليومية واستورده من «اختيار ملف» أسفل هذه البطاقة، بلا كتابة أرقام. النموذج اليدوي احتياط فقط. المستوى إما مكافئ للفوري جاهزًا (اترك فرق الأساس صفرًا) أو Strike آجل كما هو مع فرق الأساس = الفوري − الآجل. تُحفظ على هذا الجهاز فقط.</div>
 <label>فرق الأساس (فوري − آجل)</label><input id="basis" type="number" step="0.01" value="0">
 <label>تاريخ بيانات الجدران</label><input id="dataDate" type="date">
 <label>OI الذي يُعد عنده الجدار قويًا</label><input id="strongOi" type="number" value="1000">
@@ -98,7 +98,10 @@ h2{font-size:17px;margin:0 0 10px}
 (جدار خيارات وكاماريلا ومنطقة وVWAP/POC وغيرها) في مقاومة أو دعم واحد
 بقوته وعوامله، وتنبيه الاقتراب منها للمراقبة فقط وبأولوية على المنطقة المفردة.
 الانحياز EMA بسيط لا قراءة بنية كاملة. GLD وGDX غير متاحين عند مصدر البيانات.
-جدران الخيارات هنا يدوية؛ التحديث التلقائي من CME/Barchart يبقى في نسخة Muse.
+كاماريلا تُحسب تلقائيًا كل يوم من آخر شمعة يومية مغلقة، وفيبوناتشي H1 تلقائيًا
+من آخر موجة واضحة، وVWAP وPOC/VAH/VAL ومناطق Order Block/FVG تتحدث مع الشموع،
+بلا إدخال يدوي. جدران الخيارات وحدها هنا من ملف CME اليومي للاستيراد؛
+التحديث التلقائي من CME/Barchart يبقى في نسخة Muse.
 الإشارة عند إغلاق شمعة إعادة الاختبار، وسعر التنفيذ والسبريد على منصتك مسؤوليتك.
 لا لوت ولا نسبة مخاطرة محسوبة هنا.
 </div>
@@ -113,6 +116,49 @@ function atr(bars,p){p=p||14;var c=bars.filter(function(b){return !b.isOpen;});i
 function camarilla(d){var r=d.high-d.low;return{R4:d.close+1.1*r/2,R3:d.close+1.1*r/4,
  R2:d.close+1.1*r/6,R1:d.close+1.1*r/12,S1:d.close-1.1*r/12,S2:d.close-1.1*r/6,
  S3:d.close-1.1*r/4,S4:d.close-1.1*r/2};}
+/* آخر شمعة يومية مغلقة: أساس كاماريلا اليومية التلقائية */
+function lastClosedDay(d1){
+ var daily=(d1||[]).filter(function(b){return !b.isOpen;});
+ return daily.length?daily[daily.length-1]:null;
+}
+/* فيبوناتشي H1 تلقائي من آخر موجة واضحة بين قمتين/قاعين متأرجحين مؤكدين.
+   لا موجة واضحة كفاية أو السعر خرج من نطاقها بالكامل = null، بلا اختراع مستويات. */
+function fibonacciH1(bars,atrV){
+ var c=(bars||[]).filter(function(b){return !b.isOpen;}).slice(-96);
+ if(c.length<15)return null;
+ var pivots=[];
+ for(var i=2;i<c.length-2;i++){
+  var isHigh=true,isLow=true;
+  for(var j=i-2;j<=i+2;j++){if(j===i)continue;
+   if(c[j].high>=c[i].high)isHigh=false;
+   if(c[j].low<=c[i].low)isLow=false;}
+  var p=null;
+  if(isHigh)p={type:"high",price:c[i].high,index:i,time:c[i].openTime};
+  else if(isLow)p={type:"low",price:c[i].low,index:i,time:c[i].openTime};
+  if(!p)continue;
+  var last=pivots[pivots.length-1];
+  if(last&&last.type===p.type){
+   if((p.type==="high"&&p.price>last.price)||(p.type==="low"&&p.price<last.price))
+    pivots[pivots.length-1]=p;
+  }else pivots.push(p);
+ }
+ if(pivots.length<2)return null;
+ var minRange=Math.max(6,1.2*(atrV||0)),lastClose=c[c.length-1].close;
+ for(var k=pivots.length-2;k>=0;k--){
+  var a=pivots[k],b=pivots[k+1];
+  var high=Math.max(a.price,b.price),low=Math.min(a.price,b.price),range=high-low;
+  if(range<minRange)continue;
+  /* السعر ما زال داخل نطاق الموجة تقريبًا، لا مرتد بالكامل ولا ممتد بعيدًا وراء نهايتها */
+  if(lastClose<low-0.05*range||lastClose>high+0.05*range)continue;
+  var up=a.type==="low";
+  return{direction:up?"up":"down",high:high,low:low,range:range,
+   startTime:a.time,endTime:b.time,
+   f382:up?high-0.382*range:low+0.382*range,
+   f50:up?high-0.5*range:low+0.5*range,
+   f618:up?high-0.618*range:low+0.618*range};
+ }
+ return null;
+}
 function vwapCalc(bars){var pv=0,v=0;bars.forEach(function(b){var tp=(b.high+b.low+b.close)/3,w=b.tickVolume||b.volume||0;pv+=tp*w;v+=w;});
  if(!v)return null;var m=pv/v,varr=0;bars.forEach(function(b){var tp=(b.high+b.low+b.close)/3,w=b.tickVolume||b.volume||0;varr+=w*(tp-m)*(tp-m);});
  var sd=Math.sqrt(varr/v);return{vwap:m,upper:m+sd,lower:m-sd};}
@@ -366,7 +412,7 @@ function confluenceAlert(conf,price,atrV,blocked){
    +" ("+c.factors.join(" + ")+") — مراقبة ارتداد، ليست إشارة دخول"};
 }
 if(typeof module!=="undefined"&&module.exports){
- module.exports={ema:ema,atr:atr,camarilla:camarilla,vwapCalc:vwapCalc,volumeProfile:volumeProfile,
+ module.exports={ema:ema,atr:atr,camarilla:camarilla,lastClosedDay:lastClosedDay,fibonacciH1:fibonacciH1,vwapCalc:vwapCalc,volumeProfile:volumeProfile,
   cvdCalc:cvdCalc,biasOf:biasOf,findTrigger:findTrigger,evaluate:evaluate,
   zonesFromBars:zonesFromBars,findZones:findZones,zoneAlert:zoneAlert,zoneDistance:zoneDistance,
   buildConfluence:buildConfluence,confluenceAlert:confluenceAlert};
@@ -382,6 +428,8 @@ function syriaParts(date){var p=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/
  var o={};p.forEach(function(x){o[x.type]=x.value;});return o;}
 function syriaTime(iso){if(!iso)return"—";return new Intl.DateTimeFormat("ar-SY",{timeZone:"Asia/Damascus",
  day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(iso));}
+function syriaDate(iso){if(!iso)return"—";var p=syriaParts(new Date(iso));
+ return p.day+"/"+p.month+"/"+p.year;}
 function loadJSON(k,def){try{var v=localStorage.getItem(k);return v?JSON.parse(v):def;}catch(e){return def;}}
 function saveJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 var walls=loadJSON("goldWalls",{basis:0,dataDate:"",strongOi:1000,calls:[{},{},{}],puts:[{},{},{}]});
@@ -457,9 +505,12 @@ function render(){
  var today=dayBars(state.m5);
  var vw=vwapCalc(today),vp=volumeProfile(today),cvd=cvdCalc(today);
  var atrV=atr(state.m15,14);
- var daily=state.d1.filter(function(b){return !b.isOpen;});
- var prevDay=daily.length?daily[daily.length-1]:null;
- var cam=prevDay?camarilla(prevDay):{R3:null,R4:null,S3:null,S4:null};
+ /* كاماريلا تلقائيًا من آخر شمعة يومية مغلقة، وتتحدث مع كل يوم تداول جديد */
+ var prevDay=lastClosedDay(state.d1);
+ var cam=prevDay?camarilla(prevDay):{R2:null,R3:null,R4:null,S2:null,S3:null,S4:null};
+ var camDate=prevDay?syriaDate(prevDay.openTime):null;
+ /* فيبوناتشي H1 تلقائيًا من آخر موجة واضحة في الشموع المؤكدة */
+ var fib=fibonacciH1(state.h1,atr(state.h1,14));
  var asia=state.m15.filter(function(b){var p=syriaParts(new Date(b.openTime));
   var t=syriaParts(new Date());var h=parseInt(p.hour,10);
   return p.day===t.day&&p.month===t.month&&h>=2&&h<10;});
@@ -517,6 +568,9 @@ function render(){
   ["S2",cam.S2,1],["S3",cam.S3,2],["S4",cam.S4,1.5]].forEach(function(x){
   if(x[1]!=null)confLevels.push({key:"cam:"+x[0],price:x[1],weight:x[2],
    label:"كاماريلا "+x[0]});});
+ if(fib){[["38.2",fib.f382,1.25],["50",fib.f50,1.5],["61.8",fib.f618,2]].forEach(function(x){
+  confLevels.push({key:"fib:"+x[0],price:x[1],weight:x[2],
+   label:"فيبوناتشي "+x[0]+" H1"});});}
  if(vw){confLevels.push({key:"vwap",price:vw.vwap,weight:1.5,label:"VWAP"});
   confLevels.push({key:"vwapUpper",price:vw.upper,weight:1,label:"حد VWAP العلوي"});
   confLevels.push({key:"vwapLower",price:vw.lower,weight:1,label:"حد VWAP السفلي"});}
@@ -582,6 +636,11 @@ function render(){
   ["POC تقريبي",fmt(vp?vp.poc:null)],["VAH / VAL",fmt(vp?vp.vah:null)+" / "+fmt(vp?vp.val:null)],
   ["CVD تقريبي (ميل)",fmt(cvd.slope,0)],["ATR M15",fmt(atrV)],
   ["Camarilla R3/S3",fmt(cam.R3)+" / "+fmt(cam.S3)],
+  ["كاماريلا من شمعة يوم",camDate?camDate+" (مغلقة، تحديث يومي تلقائي)":"غير متاحة بعد"],
+  ["فيبوناتشي H1 38.2/50/61.8",fib?fmt(fib.f382)+" / "+fmt(fib.f50)+" / "+fmt(fib.f618)
+    :"فيبوناتشي غير واضح حاليًا"],
+  ["موجة فيبوناتشي H1",fib?(fib.direction==="up"?"صاعدة":"هابطة")
+    +" — قاع "+fmt(fib.low)+"، قمة "+fmt(fib.high):"لا موجة واضحة كفاية"],
   ["DXY",state.dxy?fmt(state.dxy.mid,3):"غير متاح"],
   ["GLD / GDX","غير متاح عند المصدر"],
   ["أقرب شراء قوية H4/H1",zonesRes.nearestStrongBuy?zonesRes.nearestStrongBuy.kind+" "+zonesRes.nearestStrongBuy.tf+" "
@@ -624,7 +683,7 @@ function render(){
  if(price&&!inserted)html+="<div class='now'><span>السعر الحالي</span><span>"+fmt(price)+"</span></div>";
  $("ladder").innerHTML=html||"<div class='small'>لا مستويات بعد.</div>";
  var warn="";
- if(!wl.length)warn="الجدران فارغة: انسخها من رسالة CME/Barchart اليومية.";
+ if(!wl.length)warn="الجدران فارغة: استورد ملف الجدران من رسالة CME اليومية.";
  else if(!walls.dataDate)warn="تنبيه: تاريخ بيانات الجدران غير مدخل.";
  else{var ageDays=(Date.now()-new Date(walls.dataDate).getTime())/86400000;
   if(ageDays>2)warn="تنبيه: بيانات الجدران قديمة، تاريخها "+walls.dataDate+".";}
