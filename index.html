@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>برنامج إشارة الذهب — نسخة مستقلة</title>
+<style>
+:root{--bg:#111418;--card:#1b2027;--txt:#f2f4f7;--mut:#a7b0bc;--line:#333b46;--green:#1d9e57;--red:#d64545;--yellow:#d9a514;--grey:#6b7480}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;padding:12px;max-width:640px;margin-inline:auto}
+h1{font-size:20px;margin:4px 0 2px}.sub{color:var(--mut);font-size:13px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.decision{text-align:center;padding:22px 10px;border-radius:16px;border:2px solid var(--grey)}
+.decision .word{font-size:44px;font-weight:800;line-height:1.1}
+.decision .why{font-size:15px;margin-top:6px}
+.d-buy{background:#0e2e1c;border-color:var(--green)}.d-buy .word{color:#3ddc84}
+.d-sell{background:#331416;border-color:var(--red)}.d-sell .word{color:#ff7b72}
+.d-wait{background:#33290c;border-color:var(--yellow)}.d-wait .word{color:#ffd54d}
+.d-grey{background:#22262c;border-color:var(--grey)}.d-grey .word{color:#c7ced8}
+.price{font-size:30px;font-weight:700;text-align:center;margin-top:10px}
+.meta{text-align:center;color:var(--mut);font-size:13px;margin-top:4px;line-height:1.7}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv{background:#141920;border:1px solid var(--line);border-radius:10px;padding:9px}
+.kv .k{color:var(--mut);font-size:12px}.kv .v{font-size:17px;font-weight:700;margin-top:2px}
+.cond{display:flex;justify-content:space-between;padding:8px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.cond:last-child{border-bottom:none}.yes{color:#3ddc84;font-weight:700}.no{color:#ff7b72;font-weight:700}
+.ladder div{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;margin-bottom:5px;font-size:15px}
+.res{background:#331416;border:1px solid var(--red)}.sup{background:#0e2e1c;border:1px solid var(--green)}
+.now{background:#26303d;border:1px solid #7d8aa0;font-weight:800}
+label{font-size:13px;color:var(--mut);display:block;margin:8px 0 3px}
+input,select{width:100%;padding:10px;border-radius:9px;border:1px solid var(--line);background:#10141a;color:var(--txt);font-size:16px}
+.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+button{width:100%;padding:13px;border:none;border-radius:11px;background:#2563eb;color:#fff;font-size:16px;font-weight:700;margin-top:12px}
+button.alt{background:#2a333f}
+.switch{display:flex;justify-content:space-between;align-items:center;font-size:16px}
+.switch input{width:26px;height:26px}
+.warn{color:#ffd54d;font-size:13px;margin-top:6px;line-height:1.6}
+.small{color:var(--mut);font-size:13px;line-height:1.8}
+.log div{border-bottom:1px solid var(--line);padding:8px 2px;font-size:14px;line-height:1.7}
+h2{font-size:17px;margin:0 0 10px}
+</style>
+</head>
+<body>
+<h1>برنامج إشارة الذهب</h1>
+<div class="sub">نسخة مستقلة احتياطية — تعمل من متصفح الموبايل بلا Muse. تنبيه وعرض فقط، لا تنفيذ صفقات.</div>
+
+<div class="card">
+  <div id="decision" class="decision d-grey"><div class="word">جارٍ الجلب…</div><div class="why">أجلب السعر والشموع من المصدر</div></div>
+  <div class="price" id="price">—</div>
+  <div class="meta" id="meta">—</div>
+  <div class="grid" id="signalBox" style="margin-top:10px"></div>
+</div>
+
+<div class="card"><h2>شروط الخطة الخمسة</h2><div id="conds"></div></div>
+
+<div class="card"><h2>القراءات</h2><div class="grid" id="reads"></div>
+<div class="small" id="news" style="margin-top:8px"></div></div>
+
+<div class="card"><h2>سلّم المستويات</h2><div class="ladder" id="ladder"></div>
+<div class="small">المقاومة بالأحمر والدعم بالأخضر، والكلمة مكتوبة بجانب كل مستوى.</div></div>
+
+<div class="card">
+  <div class="switch"><span>إيقاف الإشارات يدويًا (خبر قوي / سيولة خفيفة)</span>
+  <input type="checkbox" id="kill"></div>
+</div>
+
+<div class="card"><h2>جدران الخيارات اليومية (إدخال يدوي)</h2>
+<div class="small">انسخ أقوى الجدران من رسالة CME/Barchart اليومية. المستوى إما مكافئ للفوري جاهزًا (اترك فرق الأساس صفرًا) أو Strike آجل كما هو مع فرق الأساس = الفوري − الآجل. تُحفظ على هذا الجهاز فقط.</div>
+<label>فرق الأساس (فوري − آجل)</label><input id="basis" type="number" step="0.01" value="0">
+<label>تاريخ بيانات الجدران</label><input id="dataDate" type="date">
+<label>OI الذي يُعد عنده الجدار قويًا</label><input id="strongOi" type="number" value="1000">
+<div id="wallForm"></div>
+<button id="saveWalls">حفظ الجدران على الجهاز</button>
+<div class="warn" id="wallWarn"></div>
+<button class="alt" id="exportBtn">تصدير الجدران والسجل JSON</button>
+<label>استيراد JSON</label><input id="importFile" type="file" accept=".json,application/json">
+</div>
+
+<div class="card"><h2>سجل الإشارات</h2><div class="log" id="log"></div></div>
+
+<div class="card small">
+حدود النسخة: CVD وVolume Profile تقريبيان من حجم التغذية (Tick Volume) لا من بورصة.
+الانحياز EMA بسيط لا قراءة بنية كاملة. GLD وGDX غير متاحين عند مصدر البيانات.
+جدران الخيارات هنا يدوية؛ التحديث التلقائي من CME/Barchart يبقى في نسخة Muse.
+الإشارة عند إغلاق شمعة إعادة الاختبار، وسعر التنفيذ والسبريد على منصتك مسؤوليتك.
+لا لوت ولا نسبة مخاطرة محسوبة هنا.
+</div>
+
+<script>
+"use strict";
+/* ===== محرك الاستراتيجية: سيولة الجلسة وقبول القيمة ===== */
+function ema(vals,p){if(!vals.length)return null;var k=2/(p+1),e=vals[0];for(var i=1;i<vals.length;i++)e=vals[i]*k+e*(1-k);return e;}
+function atr(bars,p){p=p||14;var c=bars.filter(function(b){return !b.isOpen;});if(c.length<2)return null;
+ var trs=[];for(var i=1;i<c.length;i++){var b=c[i],pc=c[i-1].close;trs.push(Math.max(b.high-b.low,Math.abs(b.high-pc),Math.abs(b.low-pc)));}
+ var s=trs.slice(-p);return s.reduce(function(a,x){return a+x;},0)/s.length;}
+function camarilla(d){var r=d.high-d.low;return{R4:d.close+1.1*r/2,R3:d.close+1.1*r/4,S3:d.close-1.1*r/4,S4:d.close-1.1*r/2};}
+function vwapCalc(bars){var pv=0,v=0;bars.forEach(function(b){var tp=(b.high+b.low+b.close)/3,w=b.tickVolume||b.volume||0;pv+=tp*w;v+=w;});
+ if(!v)return null;var m=pv/v,varr=0;bars.forEach(function(b){var tp=(b.high+b.low+b.close)/3,w=b.tickVolume||b.volume||0;varr+=w*(tp-m)*(tp-m);});
+ var sd=Math.sqrt(varr/v);return{vwap:m,upper:m+sd,lower:m-sd};}
+function volumeProfile(bars,bins){bins=bins||40;if(!bars.length)return null;
+ var lo=Math.min.apply(null,bars.map(function(b){return b.low;})),hi=Math.max.apply(null,bars.map(function(b){return b.high;}));
+ if(hi<=lo)return null;var w=(hi-lo)/bins,vol=new Array(bins).fill(0);
+ bars.forEach(function(b){var tp=(b.high+b.low+b.close)/3,idx=Math.min(bins-1,Math.max(0,Math.floor((tp-lo)/w)));vol[idx]+=b.tickVolume||b.volume||0;});
+ var pocI=vol.indexOf(Math.max.apply(null,vol)),total=vol.reduce(function(a,x){return a+x;},0),acc=vol[pocI],a=pocI,b=pocI;
+ while(acc<total*0.7&&(a>0||b<bins-1)){var va=a>0?vol[a-1]:-1,vb=b<bins-1?vol[b+1]:-1;
+  if(vb>=va){b++;acc+=vol[b];}else{a--;acc+=vol[a];}}
+ return{poc:lo+(pocI+0.5)*w,vah:lo+(b+1)*w,val:lo+a*w};}
+function cvdCalc(bars){var deltas=bars.map(function(b){var r=b.high-b.low;if(r<=0)return 0;
+  return (b.tickVolume||b.volume||0)*(((b.close-b.low)-(b.high-b.close))/r);});
+ var total=deltas.reduce(function(a,x){return a+x;},0);
+ var slope=deltas.slice(-12).reduce(function(a,x){return a+x;},0);
+ return{total:total,slope:slope};}
+function biasOf(bars){var c=bars.filter(function(b){return !b.isOpen;}).map(function(b){return b.close;});
+ if(c.length<55)return 0;var e20=ema(c,20),e50=ema(c,50),last=c[c.length-1];
+ if(last>e20&&e20>e50)return 1;if(last<e20&&e20<e50)return -1;return 0;}
+/* محفز: سحب ثم إزاحة ثم إعادة اختبار. dir=1 شراء، -1 بيع */
+function findTrigger(bars,levels,dir,atrV){
+ var c=bars.filter(function(b){return !b.isOpen;});
+ for(var s=c.length-1;s>=Math.max(0,c.length-30);s--){
+  var sb=c[s];
+  for(var li=0;li<levels.length;li++){var L=levels[li];if(L==null)continue;
+   var swept = dir>0 ? (sb.low<L-0.05*atrV && sb.low>L-1.0*atrV && sb.close>L)
+                     : (sb.high>L+0.05*atrV && sb.high<L+1.0*atrV && sb.close<L);
+   if(!swept)continue;
+   var extreme=dir>0?sb.low:sb.high;
+   for(var d=s+1;d<=Math.min(c.length-1,s+6);d++){var db=c[d];
+    var body=Math.abs(db.close-db.open);
+    var prev5=c.slice(Math.max(0,d-5),d);if(prev5.length<3)continue;
+    var struct=dir>0?Math.max.apply(null,prev5.map(function(x){return x.high;}))
+                    :Math.min.apply(null,prev5.map(function(x){return x.low;}));
+    var disp=body>=0.5*atrV && (dir>0?(db.close>db.open&&db.close>struct):(db.close<db.open&&db.close<struct));
+    if(!disp)continue;
+    for(var r=d+1;r<=Math.min(c.length-1,d+12);r++){var rb=c[r];
+     var retest=dir>0?(rb.low<=struct+0.15*atrV&&rb.close>struct&&rb.close>rb.open)
+                     :(rb.high>=struct-0.15*atrV&&rb.close<struct&&rb.close<rb.open);
+     if(retest && r>=c.length-3){
+      return{dir:dir,entry:rb.close,extreme:extreme,level:L,struct:struct,
+             sweepTime:sb.openTime,retestTime:rb.openTime,retestIndex:r};
+     }
+    }
+   }
+  }
+ }
+ return null;
+}
+function evaluate(input){
+ var price=input.price,atrV=input.atr;
+ var out={decision:"wait",why:"",score:0,conds:[],dir:0};
+ if(input.closed){out.decision="closed";out.why="السوق مغلق / بيانات قديمة — لا إشارة من آخر سعر";return out;}
+ if(input.kill){out.decision="cancelled";out.why="موقوف يدويًا: خبر قوي أو سيولة خفيفة";return out;}
+ if(input.newsBlock){out.decision="cancelled";out.why="نافذة خبر قوي قريبة — استنى بعد الخبر";return out;}
+ if(!atrV||!price){out.why="بيانات شموع غير كافية بعد";return out;}
+ var zones=[input.vwap,input.poc,input.vah,input.val,input.cam.R3,input.cam.S3,input.cam.R4,input.cam.S4];
+ var nearZone=zones.some(function(z){return z!=null&&Math.abs(price-z)<=0.35*atrV;});
+ var levelsLong=[input.asiaLow,input.prevLow,input.val,input.cam.S3];
+ var levelsShort=[input.asiaHigh,input.prevHigh,input.vah,input.cam.R3];
+ var trigL=findTrigger(input.m5,levelsLong,1,atrV);
+ var trigS=findTrigger(input.m5,levelsShort,-1,atrV);
+ var trig=trigL||trigS, dir=trig?trig.dir:(input.bias!==0?input.bias:1);
+ if(trigL&&trigS)trig=trigL.retestIndex>=trigS.retestIndex?trigL:trigS,dir=trig.dir;
+ var conds=[
+  {name:"الانحياز H4/H1 مع الاتجاه",ok:input.bias===dir},
+  {name:"الموقع قرب VWAP/POC/VAH/VAL/Camarilla",ok:nearZone},
+  {name:"المحفز: سحب + إزاحة + إعادة اختبار",ok:!!trig},
+  {name:"CVD التقريبي مع الاتجاه",ok:dir>0?input.cvdSlope>0:input.cvdSlope<0},
+  {name:"داخل Killzone وDXY لا يعاكس",ok:input.inKillzone&&!input.dxyAgainst(dir)}
+ ];
+ out.conds=conds;out.score=conds.filter(function(x){return x.ok;}).length;out.dir=dir;out.trigger=trig;
+ if(!trig){out.why="لا محفز مكتمل بعد — استنى سحبًا وإزاحة وإعادة اختبار";return out;}
+ if(out.score<4){out.why="المحفز موجود لكن النقاط "+out.score+"/5 أقل من 4";return out;}
+ /* جدار مخترق يمنع عكس الحركة */
+ if(input.wallBroken&&input.wallBroken===-dir){out.decision="cancelled";
+  out.why="جدار قوي مخترق "+(input.wallBroken>0?"صعودًا":"هبوطًا")+" — لا تعاكس الاختراق";return out;}
+ var stop=trig.extreme-dir*0.10*atrV;
+ var cands=[input.vwap,input.poc,input.vah,input.val,input.asiaHigh,input.asiaLow,
+            input.prevHigh,input.prevLow,input.cam.R3,input.cam.S3,input.cam.R4,input.cam.S4]
+   .filter(function(z){return z!=null&&(dir>0?z>trig.entry+0.1*atrV:z<trig.entry-0.1*atrV);})
+   .sort(function(a,b){return dir>0?a-b:b-a;});
+ if(!cands.length){out.why="لا منطقة هدف واضحة — استنى";return out;}
+ var target=cands[0];
+ var wall=input.strongWallBetween(dir,trig.entry,target);
+ if(wall!=null)target=wall-dir*0.05*atrV;
+ var risk=Math.abs(trig.entry-stop),reward=Math.abs(target-trig.entry),ratio=risk?reward/risk:0;
+ out.entry=trig.entry;out.stop=stop;out.target=target;out.ratio=ratio;
+ out.invalidation=trig.extreme;
+ if(ratio<1.5){out.why="استنى - الهدف قريب (النسبة "+ratio.toFixed(2)+" أقل من 1.5)";return out;}
+ if(input.cooldown){out.why="تبريد بين الإشارات — إشارة قريبة سُجلت قبل قليل";return out;}
+ out.decision=dir>0?"buy":"sell";
+ out.why="نقاط "+out.score+"/5 مع محفز مكتمل";
+ return out;
+}
+if(typeof module!=="undefined"&&module.exports){
+ module.exports={ema:ema,atr:atr,camarilla:camarilla,vwapCalc:vwapCalc,volumeProfile:volumeProfile,
+  cvdCalc:cvdCalc,biasOf:biasOf,findTrigger:findTrigger,evaluate:evaluate};
+}
+/* ===== الواجهة والجلب ===== */
+if(typeof document!=="undefined"){
+var API="https://biquote.io/api";
+var state={quote:null,m5:[],m15:[],h1:[],h4:[],d1:[],dxy:null,dxyBars:[],news:[],err:""};
+function $(id){return document.getElementById(id);}
+function fmt(x,d){return x==null||isNaN(x)?"—":Number(x).toFixed(d==null?2:d);}
+function syriaParts(date){var p=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Damascus",
+ year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(date);
+ var o={};p.forEach(function(x){o[x.type]=x.value;});return o;}
+function syriaTime(iso){if(!iso)return"—";return new Intl.DateTimeFormat("ar-SY",{timeZone:"Asia/Damascus",
+ day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(iso));}
+function loadJSON(k,def){try{var v=localStorage.getItem(k);return v?JSON.parse(v):def;}catch(e){return def;}}
+function saveJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+var walls=loadJSON("goldWalls",{basis:0,dataDate:"",strongOi:1000,calls:[{},{},{}],puts:[{},{},{}]});
+var log=loadJSON("goldLog",[]);
+$("kill").checked=!!loadJSON("goldKill",false);
+$("kill").addEventListener("change",function(){saveJSON("goldKill",$("kill").checked);render();});
+function buildWallForm(){
+ var html="";
+ [["calls","مقاومة Call"],["puts","دعم Put"]].forEach(function(pair){
+  for(var i=0;i<3;i++){var w=walls[pair[0]][i]||{};
+   html+="<label>"+pair[1]+" "+(i+1)+" — المستوى / OI / OI Change</label><div class='row'>"
+    +"<input type='number' step='0.01' id='"+pair[0]+i+"level' value='"+(w.level||"")+"' placeholder='المستوى'>"
+    +"<input type='number' id='"+pair[0]+i+"oi' value='"+(w.oi||"")+"' placeholder='OI'>"
+    +"<input type='number' id='"+pair[0]+i+"chg' value='"+(w.oiChange==null?"":w.oiChange)+"' placeholder='OI Change'></div>"
+    +"<label>الانتهاء/العقد</label><input id='"+pair[0]+i+"exp' value='"+(w.expiry||"")+"' placeholder='مثال GCG27'>";
+  }});
+ $("wallForm").innerHTML=html;
+ $("basis").value=walls.basis||0;$("dataDate").value=walls.dataDate||"";$("strongOi").value=walls.strongOi||1000;
+}
+buildWallForm();
+$("saveWalls").addEventListener("click",function(){
+ walls={basis:parseFloat($("basis").value)||0,dataDate:$("dataDate").value,
+  strongOi:parseFloat($("strongOi").value)||1000,calls:[],puts:[]};
+ ["calls","puts"].forEach(function(side){for(var i=0;i<3;i++){
+  walls[side].push({level:parseFloat($(side+i+"level").value)||null,
+   oi:parseFloat($(side+i+"oi").value)||null,
+   oiChange:$(side+i+"chg").value===""?null:parseFloat($(side+i+"chg").value),
+   expiry:$(side+i+"exp").value});}});
+ saveJSON("goldWalls",walls);render();
+});
+$("exportBtn").addEventListener("click",function(){
+ var blob=new Blob([JSON.stringify({walls:walls,log:log},null,2)],{type:"application/json"});
+ var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+ a.download="gold-signal-backup.json";a.click();});
+$("importFile").addEventListener("change",function(ev){
+ var f=ev.target.files[0];if(!f)return;var r=new FileReader();
+ r.onload=function(){try{var d=JSON.parse(r.result);
+  if(d.walls){walls=d.walls;saveJSON("goldWalls",walls);buildWallForm();}
+  if(d.log){log=d.log;saveJSON("goldLog",log);}
+  render();}catch(e){alert("ملف غير صالح");}};
+ r.readAsText(f);});
+function wallLevels(){var out=[];
+ (walls.calls||[]).forEach(function(w){if(w.level)out.push({side:"call",level:w.level+(walls.basis||0),oi:w.oi,oiChange:w.oiChange,expiry:w.expiry});});
+ (walls.puts||[]).forEach(function(w){if(w.level)out.push({side:"put",level:w.level+(walls.basis||0),oi:w.oi,oiChange:w.oiChange,expiry:w.expiry});});
+ return out;}
+function fetchJSON(url){return fetch(url).then(function(r){return r.json();});}
+function refreshQuote(){return fetchJSON(API+"/XAUUSD").then(function(q){state.quote=q;})
+ .catch(function(e){state.err="تعذر جلب السعر";});}
+function refreshBars(){
+ var jobs=[["m5","XAUUSD","5m",288],["m15","XAUUSD","15m",192],["h1","XAUUSD","1h",168],
+           ["h4","XAUUSD","4h",180],["d1","XAUUSD","1d",10],["dxyBars","DXY","15m",32]];
+ return Promise.all(jobs.map(function(j){
+  return fetchJSON(API+"/"+j[1]+"/ohlc?interval="+j[2]+"&limit="+j[3])
+   .then(function(d){state[j[0]]=(d.bars||[]).slice().reverse();}).catch(function(){});
+ })).then(function(){return fetchJSON(API+"/DXY").then(function(q){state.dxy=q;}).catch(function(){});})
+  .then(function(){return fetchJSON(API+"/calendar/upcoming?limit=10&importance=high")
+   .then(function(d){state.news=Array.isArray(d)?d:[];}).catch(function(){});});
+}
+function dayBars(bars){var now=syriaParts(new Date());
+ var startHour=parseInt(now.hour,10)>=2?2:2;
+ var today=now.year+"-"+now.month+"-"+now.day;
+ return bars.filter(function(b){var p=syriaParts(new Date(b.openTime));
+  var d=p.year+"-"+p.month+"-"+p.day,h=parseInt(p.hour,10);
+  if(parseInt(now.hour,10)>=2)return d===today&&h>=startHour;
+  return d!==today&&h>=2;});}
+function render(){
+ var q=state.quote,price=q?q.mid:null;
+ var closed=!q||q.marketState==="closed"||q.stale||(q.quoteAgeSeconds||0)>180;
+ var nowP=syriaParts(new Date()),hour=parseInt(nowP.hour,10)+parseInt(nowP.minute,10)/60;
+ var session=hour>=10&&hour<13?"لندن Killzone":hour>=15&&hour<18?"نيويورك Killzone":
+  hour>=2&&hour<10?"آسيا":hour>=18&&hour<23?"نيويورك بعد Killzone":"خارج الجلسات";
+ var inK=(hour>=10&&hour<13)||(hour>=15&&hour<18);
+ var today=dayBars(state.m5);
+ var vw=vwapCalc(today),vp=volumeProfile(today),cvd=cvdCalc(today);
+ var atrV=atr(state.m15,14);
+ var daily=state.d1.filter(function(b){return !b.isOpen;});
+ var prevDay=daily.length?daily[daily.length-1]:null;
+ var cam=prevDay?camarilla(prevDay):{R3:null,R4:null,S3:null,S4:null};
+ var asia=state.m15.filter(function(b){var p=syriaParts(new Date(b.openTime));
+  var t=syriaParts(new Date());var h=parseInt(p.hour,10);
+  return p.day===t.day&&p.month===t.month&&h>=2&&h<10;});
+ var asiaHigh=asia.length?Math.max.apply(null,asia.map(function(b){return b.high;})):null;
+ var asiaLow=asia.length?Math.min.apply(null,asia.map(function(b){return b.low;})):null;
+ var biasH1=biasOf(state.h1),biasH4=biasOf(state.h4);
+ var bias=(biasH1===1&&biasH4===1)?1:(biasH1===-1&&biasH4===-1)?-1:0;
+ var dxyC=state.dxyBars.filter(function(b){return !b.isOpen;});
+ var dxyChg=dxyC.length>4?dxyC[dxyC.length-1].close-dxyC[dxyC.length-5].close:0;
+ var wl=wallLevels(),strong=walls.strongOi||1000;
+ var lastM15=state.m15.filter(function(b){return !b.isOpen;}).pop();
+ var wallBroken=0;
+ wl.forEach(function(w){if(w.oi>=strong&&lastM15){
+  if(w.side==="call"&&lastM15.close>w.level&&cvd.slope>0)wallBroken=1;
+  if(w.side==="put"&&lastM15.close<w.level&&cvd.slope<0)wallBroken=-1;}});
+ var nextNews=state.news.filter(function(n){return["USD","EUR","GBP"].indexOf(n.currency)>=0;})[0];
+ var newsBlock=false;
+ if(nextNews){var mins=(new Date(nextNews.time)-new Date())/60000;newsBlock=mins<=30&&mins>=-15;}
+ var lastSig=log[0];
+ var cooldown=lastSig&&(Date.now()-new Date(lastSig.time).getTime())<60*60000;
+ var res=evaluate({price:price,atr:atrV,closed:closed,kill:$("kill").checked,newsBlock:newsBlock,
+  bias:bias,vwap:vw?vw.vwap:null,poc:vp?vp.poc:null,vah:vp?vp.vah:null,val:vp?vp.val:null,
+  cam:cam,asiaHigh:asiaHigh,asiaLow:asiaLow,prevHigh:prevDay?prevDay.high:null,
+  prevLow:prevDay?prevDay.low:null,m5:state.m5,cvdSlope:cvd.slope,inKillzone:inK,
+  dxyAgainst:function(dir){return dir>0?dxyChg>0.03:dxyChg<-0.03;},
+  wallBroken:wallBroken,cooldown:cooldown,
+  strongWallBetween:function(dir,entry,target){
+   var c=wl.filter(function(w){return w.oi>=strong&&
+     (dir>0?w.level>entry&&w.level<target:w.level<entry&&w.level>target);})
+    .sort(function(a,b){return dir>0?a.level-b.level:b.level-a.level;});
+   return c.length?c[0].level:null;}});
+ var words={buy:"شراء",sell:"بيع",wait:"استنى",cancelled:"ملغي",closed:"السوق مغلق"};
+ var cls={buy:"d-buy",sell:"d-sell",wait:"d-wait",cancelled:"d-grey",closed:"d-grey"};
+ $("decision").className="decision "+cls[res.decision];
+ $("decision").innerHTML="<div class='word'>"+words[res.decision]+"</div><div class='why'>"
+  +res.why+" — النقاط "+res.score+"/5</div>";
+ $("price").textContent=price?fmt(price):"—";
+ $("meta").innerHTML="آخر تحديث بيانات: "+(q?syriaTime(q.lastQuoteAt||q.timestamp):"—")
+  +" بتوقيت سوريا<br>عمر البيانات: "+(q&&q.quoteAgeSeconds!=null?Math.round(q.quoteAgeSeconds/60)+" دقيقة":"—")
+  +" | السبريد: "+(q?fmt(q.spread):"—")+" | الجلسة: "+session
+  +(state.err?"<br>"+state.err:"");
+ if(res.entry){
+  $("signalBox").innerHTML=[["الدخول",fmt(res.entry)],["الستوب",fmt(res.stop)],
+   ["الهدف الأول",fmt(res.target)],["الإلغاء وراء",fmt(res.invalidation)],
+   ["نسبة الهدف للستوب",fmt(res.ratio)]].map(function(x){
+   return "<div class='kv'><div class='k'>"+x[0]+"</div><div class='v'>"+x[1]+"</div></div>";}).join("");
+  if(res.decision==="buy"||res.decision==="sell"){
+   var key=res.decision+"-"+res.trigger.retestTime+"-"+fmt(res.entry);
+   if(!log.some(function(x){return x.key===key;})){
+    log.unshift({key:key,time:new Date().toISOString(),dir:res.decision,score:res.score,
+     entry:res.entry,stop:res.stop,target:res.target});
+    log=log.slice(0,100);saveJSON("goldLog",log);}}
+ }else $("signalBox").innerHTML="";
+ $("conds").innerHTML=res.conds.length?res.conds.map(function(c){
+  return "<div class='cond'><span>"+c.name+"</span><span class='"+(c.ok?"yes":"no")+"'>"
+   +(c.ok?"نعم":"لا")+"</span></div>";}).join("")
+  :"<div class='small'>تظهر الشروط عند عمل السوق وتوفر البيانات.</div>";
+ var biasTxt=bias===1?"صاعد":bias===-1?"هابط":"مختلط";
+ $("reads").innerHTML=[["الانحياز H4/H1",biasTxt],["VWAP",fmt(vw?vw.vwap:null)],
+  ["POC تقريبي",fmt(vp?vp.poc:null)],["VAH / VAL",fmt(vp?vp.vah:null)+" / "+fmt(vp?vp.val:null)],
+  ["CVD تقريبي (ميل)",fmt(cvd.slope,0)],["ATR M15",fmt(atrV)],
+  ["Camarilla R3/S3",fmt(cam.R3)+" / "+fmt(cam.S3)],
+  ["DXY",state.dxy?fmt(state.dxy.mid,3):"غير متاح"],
+  ["GLD / GDX","غير متاح عند المصدر"],
+  ["قمة/قاع آسيا",fmt(asiaHigh)+" / "+fmt(asiaLow)]].map(function(x){
+  return "<div class='kv'><div class='k'>"+x[0]+"</div><div class='v'>"+x[1]+"</div></div>";}).join("");
+ $("news").textContent=nextNews?("أقرب خبر قوي USD/EUR/GBP: "+nextNews.currency+" "
+  +nextNews.name+" — "+syriaTime(nextNews.time)+" بتوقيت سوريا"):"لا خبر قوي قريب ظاهر عند المصدر.";
+ var levels=[];
+ wl.forEach(function(w){levels.push({label:(w.side==="call"?"مقاومة Call":"دعم Put")
+   +(w.oi>=strong?" قوي":""),level:w.level,oi:w.oi,chg:w.oiChange,cls:w.side==="call"?"res":"sup"});});
+ if(cam.R3)levels.push({label:"مقاومة Camarilla R3",level:cam.R3,cls:"res"});
+ if(cam.S3)levels.push({label:"دعم Camarilla S3",level:cam.S3,cls:"sup"});
+ if(vw)levels.push({label:price>=vw.vwap?"دعم VWAP":"مقاومة VWAP",level:vw.vwap,cls:price>=vw.vwap?"sup":"res"});
+ levels.sort(function(a,b){return b.level-a.level;});
+ var html="",inserted=false;
+ levels.forEach(function(l){
+  if(price&&!inserted&&l.level<price){html+="<div class='now'><span>السعر الحالي</span><span>"+fmt(price)+"</span></div>";inserted=true;}
+  html+="<div class='"+l.cls+"'><span>"+l.label+(l.oi?" — OI "+fmt(l.oi,0):"")
+   +(l.chg!=null?" — OI Change "+fmt(l.chg,0):"")+"</span><span>"+fmt(l.level)
+   +(price?" ("+fmt(l.level-price)+")":"")+"</span></div>";});
+ if(price&&!inserted)html+="<div class='now'><span>السعر الحالي</span><span>"+fmt(price)+"</span></div>";
+ $("ladder").innerHTML=html||"<div class='small'>لا مستويات بعد.</div>";
+ var warn="";
+ if(!wl.length)warn="الجدران فارغة: انسخها من رسالة CME/Barchart اليومية.";
+ else if(!walls.dataDate)warn="تنبيه: تاريخ بيانات الجدران غير مدخل.";
+ else{var ageDays=(Date.now()-new Date(walls.dataDate).getTime())/86400000;
+  if(ageDays>2)warn="تنبيه: بيانات الجدران قديمة، تاريخها "+walls.dataDate+".";}
+ $("wallWarn").textContent=warn;
+ $("log").innerHTML=log.length?log.map(function(x){
+  return "<div>"+syriaTime(x.time)+" — "+(x.dir==="buy"?"شراء":"بيع")+" "+x.score
+   +"/5، دخول "+fmt(x.entry)+"، ستوب "+fmt(x.stop)+"، هدف "+fmt(x.target)+"</div>";}).join("")
+  :"<div class='small'>لا إشارات مسجلة بعد.</div>";
+}
+function cycle(){refreshQuote().then(render);}
+function cycleBars(){refreshBars().then(render);}
+cycle();cycleBars();
+setInterval(cycle,20000);
+setInterval(cycleBars,60000);
+}
+</script>
+</body>
+</html>
