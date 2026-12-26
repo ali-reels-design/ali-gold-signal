@@ -58,6 +58,14 @@ button.alt{background:#2a333f}
 .small{color:var(--mut);font-size:13px;line-height:1.8}
 .plan{margin-top:12px;padding:12px;border:2px solid var(--line);border-radius:12px;line-height:1.8;font-size:15px;text-align:right}
 .plan h2{margin-bottom:6px}.plan .buy-line{color:#3ddc84}.plan .sell-line{color:#ff7b72}
+.statusline{font-size:14px;line-height:1.8;text-align:center;color:var(--mut)}
+.statusline b{color:var(--txt);font-size:17px}
+.scenario{border:2px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;line-height:1.85}
+.scenario.buy{border-color:var(--green);background:#0e2e1c}.scenario.sell{border-color:var(--red);background:#331416}
+.scenario .head{font-size:19px;font-weight:800}.scenario.buy .head{color:#3ddc84}.scenario.sell .head{color:#ff7b72}
+.scenario .state{font-size:17px;font-weight:800}
+.plan{border:none;padding:0;margin-top:10px}.plan h2{font-size:21px}
+button.mini{width:auto;padding:7px 12px;font-size:13px;margin-top:6px}
 .log div{border-bottom:1px solid var(--line);padding:8px 2px;font-size:14px;line-height:1.7}
 h2{font-size:17px;margin:0 0 10px}
 </style>
@@ -67,13 +75,11 @@ h2{font-size:17px;margin:0 0 10px}
 <div class="sub">نفس منصة إشارة الذهب مكيّفة للبيتكوين BTCUSD للتجربة — السوق يعمل 24/7، وأوقات لندن/نيويورك Killzones أوقات سيولة مرجعية بتوقيت سوريا. تنبيه وعرض فقط، لا تنفيذ صفقات.</div>
 
 <div class="card">
-  <div id="decision" class="decision d-grey"><div class="word">جارٍ الجلب…</div><div class="why">أجلب السعر والشموع من المصدر</div></div>
-  <div class="nearest" id="nearestLevel">أقرب مستوى يغيّر القرار: —</div>
+  <div class="statusline"><b id="price">—</b> | <span id="meta">جارٍ الجلب…</span><br><span id="decision">جارٍ الجلب…</span></div>
   <div id="zoneAlert"></div>
-  <div class="grid" id="signalBox" style="margin-top:10px"></div>
-  <div class="price" id="price">—</div>
-  <div class="meta" id="meta">—</div>
   <div id="sessionPlan"></div>
+  <div class="grid" id="signalBox" style="margin-top:10px"></div>
+  <button class="alt mini" id="alertToggle" type="button">تفعيل صوت/اهتزاز تنبيه المنطقة</button>
 </div>
 
 <button class="alt" id="detailsToggle" type="button">التفاصيل</button>
@@ -119,7 +125,7 @@ h2{font-size:17px;margin:0 0 10px}
 مجموعتان مختلفتان بلا عامل مكرر: «المناطق والمستويات» فيها مناطق Order Block/FVG والالتقاء وكاماريلا وفيبوناتشي وجدران الخيارات، و«القيمة والزخم» فيها VWAP وPOC وVAH/VAL وCVD والانحياز والدولار؛ المجموعتان لا تغيّران قرار الإشارة 4/5، وتعارضهما يعني الانتظار. الإشارة عند إغلاق شمعة إعادة الاختبار،
 وسعر التنفيذ والسبريد على منصتك مسؤوليتك.
 لا لوت ولا نسبة مخاطرة محسوبة هنا.
-الشاشة الأولى مختصرة بتنبيه مراقبة واحد لأقرب مستوى قوي وخطة جلسة مشروطة، والتفاصيل مطوية تحت زر «التفاصيل». سجل النتائج يُحفظ على الجهاز ويتابع الإشارات الكاملة والإعدادات القريبة 3/5 حتى الهدف أو الستوب أو الانتهاء، مع عدّاد 20 إعدادًا.
+وضع «الخطة أولًا» افتراضيًا: الشاشة الأولى بطاقة خطة الجلسة بسيناريو شراء وسيناريو بيع مشروطين وحالة كل منهما، وتنبيه واحد عند دخول السعر منطقة الخطة، والتفاصيل مطوية تحت زر «التفاصيل». سجل النتائج يُحفظ على الجهاز ويتابع الإشارات الكاملة والإعدادات القريبة 3/5 حتى الهدف أو الستوب أو الانتهاء، مع عدّاد 20 إعدادًا.
 </div>
 
 </div>
@@ -653,6 +659,41 @@ function buildSessionPlan(input){
   frozenAt:win.frozen?new Date(now).toISOString():null,
   updatedAt:new Date(now).toISOString(),closed:!!input.closed,buy:buy,sell:sell};
 }
+/* ===== وضع الخطة أولًا: حالة السيناريو والهدف المتوقع، عرض فقط ===== */
+function scenarioState(plan,side,price,res){
+ var z=plan?plan[side]:null,opp=plan?(side==="buy"?plan.sell:plan.buy):null;
+ if(!z)return{side:side,status:"none",zone:null,distance:null,target:null,ratio:null};
+ var entryRef=side==="buy"?z.top:z.bottom;
+ var risk=Math.abs(entryRef-z.invalidation);
+ var target15=side==="buy"?entryRef+1.5*risk:entryRef-1.5*risk;
+ var oppLevel=opp?(side==="buy"?opp.bottom:opp.top):null;
+ var useOpp=oppLevel!=null&&risk>0&&(side==="buy"
+  ?(oppLevel>entryRef&&oppLevel<target15):(oppLevel<entryRef&&oppLevel>target15));
+ var target=useOpp?oppLevel:target15;
+ var ratio=risk?Math.abs(target-entryRef)/risk:null;
+ var status="far",distance=null;
+ if(price!=null){
+  if(res&&res.decision===side)status="complete";
+  else if(side==="buy"&&price<z.invalidation)status="cancelled";
+  else if(side==="sell"&&price>z.invalidation)status="cancelled";
+  else if(price>=z.bottom&&price<=z.top){status="inside";distance=0;}
+  else distance=price<z.bottom?z.bottom-price:price-z.top;
+ }
+ return{side:side,status:status,zone:z,distance:distance,entryRef:entryRef,
+  target:target,targetKind:useOpp?(side==="buy"?"أقرب مقاومة قوية":"أقرب دعم قوي"):"1.5×مسافة الإبطال",
+  ratio:ratio};
+}
+function planZoneAlert(plan,buyState,sellState,blocked,fmtFn){
+ if(blocked||!plan)return null;
+ var f=fmtFn||function(x){return Number(x).toFixed(2);};
+ var inside=[buyState,sellState].filter(function(x){return x&&x.status==="inside";});
+ if(!inside.length)return null;
+ var st=inside[0],z=st.zone;
+ return{side:st.side,key:plan.key+"-"+st.side,
+  text:"تنبيه مراقبة — ليست إشارة دخول: السعر دخل منطقة "
+   +(st.side==="buy"?"شراء الخطة ":"بيع الخطة ")+f(z.bottom)+"–"+f(z.top)
+   +" — دور على المحفز: سحب ورفض وإعادة اختبار"};
+}
 
 /* ===== سجل النتائج: تسجيل ومتابعة فقط، لا يغيّر قواعد الإشارة ===== */
 function normalizeLogEntry(x){
@@ -755,7 +796,7 @@ if(typeof module!=="undefined"&&module.exports){
   zonesFromBars:zonesFromBars,findZones:findZones,zoneAlert:zoneAlert,zoneDistance:zoneDistance,
   buildConfluence:buildConfluence,confluenceAlert:confluenceAlert,
   valueMomentumOpinion:valueMomentumOpinion,levelsOpinion:levelsOpinion,opinionCards:opinionCards,
-  singleWatchAlert:singleWatchAlert,sessionWindow:sessionWindow,buildSessionPlan:buildSessionPlan,
+  singleWatchAlert:singleWatchAlert,sessionWindow:sessionWindow,buildSessionPlan:buildSessionPlan,scenarioState:scenarioState,planZoneAlert:planZoneAlert,
   normalizeLogEntry:normalizeLogEntry,mergeLogs:mergeLogs,logStats:logStats,updateOutcomeLog:updateOutcomeLog};
 }
 /* ===== الواجهة والجلب ===== */
@@ -784,6 +825,21 @@ function syncDetails(){var open=false;try{open=sessionStorage.getItem("detailsOp
 $("detailsToggle").addEventListener("click",function(){
  var open=$("details").hidden;try{sessionStorage.setItem("detailsOpen",open?"1":"0");}catch(e){}syncDetails();});
 syncDetails();
+var alertSoundKey=IS_BTC?"btcPlanAlertSound":"goldPlanAlertSound";
+var alertSoundOn=!!loadJSON(alertSoundKey,false),lastPlanAlertKey="";
+function syncAlertToggle(){$("alertToggle").textContent=alertSoundOn
+ ?"صوت/اهتزاز تنبيه المنطقة مفعّل — اضغط للإيقاف":"تفعيل صوت/اهتزاز تنبيه المنطقة";}
+$("alertToggle").addEventListener("click",function(){
+ alertSoundOn=!alertSoundOn;saveJSON(alertSoundKey,alertSoundOn);syncAlertToggle();});
+syncAlertToggle();
+function firePlanAlert(){
+ if(!alertSoundOn)return;
+ try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}
+ try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  var ctx=new AC(),o=ctx.createOscillator(),g=ctx.createGain();
+  o.frequency.value=880;g.gain.value=0.08;o.connect(g);g.connect(ctx.destination);
+  o.start();o.stop(ctx.currentTime+0.35);}catch(e){}
+}
 function syriaWallToUtc(y,mo,d,h,mi){
  var guess=Date.UTC(y,mo-1,d,h,mi);
  for(var i=0;i<3;i++){var p=syriaParts(new Date(guess));
@@ -884,10 +940,9 @@ function render(){
  var words={buy:"شراء",sell:"بيع",wait:"استنى",cancelled:"ملغي",closed:"بيانات قديمة"};
  var cls={buy:"d-buy",sell:"d-sell",wait:"d-wait",cancelled:"d-grey",closed:"d-grey"};
  /* تنبيه قرب 3/5 برتقالي للمراقبة فقط، لا يغيّر القرار ولا يُسجَّل كإشارة */
- var word=res.near?"قريب من الإشارة 3/5":words[res.decision];
- $("decision").className="decision "+(res.near?"d-near":cls[res.decision]);
- $("decision").innerHTML="<div class='word'>"+word+"</div><div class='why'>"
-  +res.why+(res.near?"":" — النقاط "+res.score+"/5")+"</div>";
+ var word=res.near?"قريب 3/5":(res.decision==="buy"||res.decision==="sell")?"إشارة كاملة "+words[res.decision]:res.decision==="closed"?"مغلق":words[res.decision];
+ $("decision").innerHTML="<b>"+word+"</b> — "
+  +res.why+(res.near?"":" — النقاط "+res.score+"/5");
  $("price").textContent=price?fmt(price):"—";
  $("meta").innerHTML="آخر تحديث: "+(q?syriaTime(q.lastQuoteAt||q.timestamp):"—")
   +" سوريا | عمر البيانات: "+(q&&q.quoteAgeSeconds!=null?Math.round(q.quoteAgeSeconds/60)+" دقيقة":"—")
@@ -949,34 +1004,45 @@ function render(){
   cvdSlope:cvd.slope,dxyChg:dxyChg,dxyStale:dxyStale,
   conf:conf,zonesResult:zonesRes,atr:atrV});
  /* تنبيه مراقبة واحد فقط: أقرب مستوى قوي، والجهة البعيدة في التفاصيل */
- var watchAlert=singleWatchAlert(opinions.levels,price,atrV,blocked,fmt);
- $("zoneAlert").innerHTML=watchAlert
-  ?"<div class='zone-alert "+(watchAlert.kind==="alert"?(watchAlert.side==="buy"?"za-buy":"za-sell"):"za-mid")+"'>"+watchAlert.text+"</div>"
-  :"";
  /* خطة الجلسة: تتجمد أثناء الجلسة وتتجدد قبل التالية */
  var planKey=IS_BTC?"btcSessionPlan":"goldSessionPlan";
  var sessionPlan=buildSessionPlan({now:Date.now(),isBtc:IS_BTC,closed:closed,
   price:price,atr:atrV,conf:conf,zonesResult:zonesRes,
   previous:loadJSON(planKey,null)});
  saveJSON(planKey,sessionPlan);
- function planLine(z,side){
-  if(!z)return "<div class='"+(side==="buy"?"buy-line":"sell-line")+"'>"
-   +(side==="buy"?"منطقة شراء مشروطة: لا دعم قوي واضح تحت السعر":"منطقة بيع مشروطة: لا مقاومة قوية واضحة فوق السعر")+"</div>";
-  return "<div class='"+(side==="buy"?"buy-line":"sell-line")+"'><b>"
-   +(side==="buy"?"منطقة شراء مشروطة: ":"منطقة بيع مشروطة: ")+z.label+" "
-   +fmt(z.bottom)+"–"+fmt(z.top)+"</b>"
-   +(z.factors&&z.factors.length?" ("+z.factors.join(" + ")+")":"")
-   +"<br>"+(side==="buy"
-     ?"إذا وصل وظهر سحب ورفض وإعادة اختبار راقب الشراء"
-     :"إذا وصل وظهر سحب ورفض وإعادة اختبار راقب البيع")
-   +" — الإبطال "+(side==="buy"?"تحت ":"فوق ")+fmt(z.invalidation)+"</div>";
+ function scenarioHtml(st,side){
+  var z=st.zone;
+  if(!z)return "<div class='scenario "+side+"'><div class='head'>"
+   +(side==="buy"?"سيناريو شراء":"سيناريو بيع")+"</div>لا "
+   +(side==="buy"?"دعم قوي واضح تحت السعر":"مقاومة قوية واضحة فوق السعر")+" في خطة هذه الجلسة.</div>";
+  var stateTxt=st.status==="complete"?"اكتملت الإشارة"
+   :st.status==="cancelled"?"أُلغي — كُسر الإبطال"
+   :st.status==="inside"?"السعر بالمنطقة — دور على المحفز"
+   :"بعيد — المسافة "+fmt(st.distance);
+  return "<div class='scenario "+side+"'><div class='head'>"
+   +(side==="buy"?"سيناريو شراء من ":"سيناريو بيع من ")+z.label+" "+fmt(z.bottom)+"–"+fmt(z.top)+"</div>"
+   +(z.factors&&z.factors.length?"<div class='small'>"+z.factors.join(" + ")+"</div>":"")
+   +"<div class='state'>الحالة: "+stateTxt+"</div>"
+   +"<div>الشرط: إذا وصل وظهر سحب ورفض وإعادة اختبار راقب "+(side==="buy"?"الشراء":"البيع")+"</div>"
+   +"<div>الإبطال "+(side==="buy"?"تحت ":"فوق ")+fmt(z.invalidation)
+   +" | الهدف الأول المتوقع "+fmt(st.target)+" ("+st.targetKind+")"
+   +" | نسبة الهدف للإبطال "+fmt(st.ratio)+"</div></div>";
  }
+ var buyState=scenarioState(sessionPlan,"buy",price,res);
+ var sellState=scenarioState(sessionPlan,"sell",price,res);
+ var planAlert=planZoneAlert(sessionPlan,buyState,sellState,blocked,fmt);
+ $("zoneAlert").innerHTML=planAlert
+  ?"<div class='zone-alert "+(planAlert.side==="buy"?"za-buy":"za-sell")+"'>"+planAlert.text+"</div>":"";
+ if(planAlert&&planAlert.key!==lastPlanAlertKey){lastPlanAlertKey=planAlert.key;firePlanAlert();}
+ if(!planAlert)lastPlanAlertKey="";
+ var inMiddle=buyState.status==="far"&&sellState.status==="far";
  $("sessionPlan").innerHTML="<div class='plan'><h2>خطة الجلسة — "+sessionPlan.sessionName+"</h2>"
   +(closed?"<div class='warn'>من آخر بيانات — السوق مغلق/بيانات قديمة، بلا تنبيه حي.</div>":"")
-  +planLine(sessionPlan.buy,"buy")+planLine(sessionPlan.sell,"sell")
+  +scenarioHtml(buyState,"buy")+scenarioHtml(sellState,"sell")
+  +(inMiddle?"<div class='zone-alert za-mid'>إذا السعر بالنص ما في شغل — استنى وصوله لمنطقة</div>":"")
   +"<div>إذا كسر الإبطال ألغي المنطقة.</div>"
   +"<div class='small'>"+(sessionPlan.frozen
-    ?"الخطة مثبتة من "+syriaTime(sessionPlan.frozenAt)+" سوريا ولا تتغير حتى نهاية الجلسة."
+    ?"الخطة مثبتة من "+syriaTime(sessionPlan.frozenAt)+" سوريا ولا تتغير حتى نهاية الجلسة، وتتجدد قبل الجلسة التالية."
     :"الخطة تتحدث حتى بدء الجلسة ثم تثبت.")
   +" مراقبة مشروطة فقط، ليست إشارة دخول.</div></div>";
  var closedTag=closed?" (بيانات قديمة)":"";
@@ -1025,13 +1091,10 @@ function render(){
  nearestCands=nearestCands.filter(function(x){return x.distance!=null;})
   .sort(function(a,b){return a.distance-b.distance;});
  var nearestLevel=nearestCands.length?nearestCands[0]:null;
- $("nearestLevel").textContent=nearestLevel
-  ?"أقرب مستوى يغيّر القرار: "+nearestLevel.label+" "+nearestLevel.text+" — البعد "+fmt(nearestLevel.distance)
-  :"أقرب مستوى يغيّر القرار: لا مستوى قوي واضح حاليًا";
  var reason=(res.decision==="closed"||res.decision==="cancelled"||res.near)?res.why
   :(res.why+" — "+opinions.summaryText);
- $("decision").innerHTML="<div class='word'>"+word+"</div><div class='why'>"+reason
-  +(res.near?"":" — النقاط "+res.score+"/5")+"</div>";
+ $("decision").innerHTML="<b>"+word+"</b> — "+reason
+  +(res.near?"":" — النقاط "+res.score+"/5");
  var nearInvalidation=null;
  if(res.watchDir>0&&opinions.levels.buyZone)nearInvalidation=opinions.levels.buyZone.bottom;
  if(res.watchDir<0&&opinions.levels.sellZone)nearInvalidation=opinions.levels.sellZone.top;
