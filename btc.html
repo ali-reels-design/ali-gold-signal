@@ -872,6 +872,55 @@ function wallLevels(){var out=[];
 function fetchJSON(url){return fetch(url).then(function(r){return r.json();});}
 function refreshQuote(){return fetchJSON(API+"/BTCUSD").then(function(q){state.quote=q;})
  .catch(function(e){state.err="تعذر جلب السعر";});}
+
+/* ===== البث المباشر SignalR يدويًا بلا مكتبات ===== */
+var feedLive=false,feedClosed=false,feedRetry=0,feedWs=null,lastTickRender=0;
+function feedLabel(){
+ if(feedClosed)return "السوق مغلق";
+ return feedLive?"بث مباشر":"جلب احتياطي";}
+function onTick(t){
+ if(!t||t.symbol!=="BTCUSD")return;
+ var prev=state.quote||{};
+ state.quote=Object.assign({},prev,t,{lastQuoteAt:t.timestamp,
+  quoteAgeSeconds:Math.max(0,Math.round((Date.now()-new Date(t.timestamp))/1000)),
+  stale:feedClosed,marketState:feedClosed?"closed":"open"});
+ state.err="";
+ var now=Date.now();
+ if(now-lastTickRender>=500){lastTickRender=now;render(true);}}
+function connectFeed(){
+ var RS="\u001e";
+ fetch("https://biquote.io/hubs/tick/negotiate?negotiateVersion=1",{method:"POST"})
+ .then(function(r){return r.json();})
+ .then(function(j){
+  var ws=new WebSocket("wss://biquote.io/hubs/tick?id="+encodeURIComponent(j.connectionToken));
+  feedWs=ws;
+  ws.onopen=function(){ws.send(JSON.stringify({protocol:"json",version:1})+RS);};
+  ws.onmessage=function(e){
+   String(e.data).split(RS).forEach(function(part){
+    if(!part)return;var m;try{m=JSON.parse(part);}catch(err){return;}
+    if(m.type===undefined){ /* handshake ok */
+     feedLive=true;feedRetry=0;
+     ws.send(JSON.stringify({type:1,target:"Subscribe",arguments:[["BTCUSD"]]})+RS);
+     render(true);}
+    else if(m.type===1&&m.target==="ReceiveTick"){onTick(m.arguments[0]);}
+    else if(m.type===1&&m.target==="ReceiveSubscriptionState"){
+     var st=(m.arguments[0]||[])[0];
+     if(st){feedClosed=st.state==="closed";
+      if(state.quote){state.quote.stale=feedClosed;
+       state.quote.marketState=feedClosed?"closed":"open";}
+      render(true);}}
+   });};
+  ws.onclose=function(){
+   feedLive=false;render(true);
+   var wait=Math.min(30000,2000*Math.pow(2,feedRetry++));
+   setTimeout(connectFeed,wait);};
+  ws.onerror=function(){try{ws.close();}catch(err){}};
+ })
+ .catch(function(){
+  feedLive=false;render(true);
+  var wait=Math.min(30000,2000*Math.pow(2,feedRetry++));
+  setTimeout(connectFeed,wait);});
+}
 function refreshBars(){
  var jobs=[["m5","BTCUSD","5m",288],["m15","BTCUSD","15m",192],["h1","BTCUSD","1h",168],
            ["h4","BTCUSD","4h",180],["d1","BTCUSD","1d",10],["dxyBars","DXY","15m",32]];
@@ -889,7 +938,7 @@ function dayBars(bars){var now=syriaParts(new Date());
   var d=p.year+"-"+p.month+"-"+p.day,h=parseInt(p.hour,10);
   if(parseInt(now.hour,10)>=2)return d===today&&h>=startHour;
   return d!==today&&h>=2;});}
-function render(){
+function render(fromTick){
  var q=state.quote,price=q?q.mid:null;
  var closed=!q||q.stale||(q.quoteAgeSeconds||0)>180; /* البيتكوين 24/7: القديم فقط يوقف الإشارة */
  var nowP=syriaParts(new Date()),hour=parseInt(nowP.hour,10)+parseInt(nowP.minute,10)/60;
@@ -944,8 +993,9 @@ function render(){
  $("decision").innerHTML="<b>"+word+"</b> — "
   +res.why+(res.near?"":" — النقاط "+res.score+"/5");
  $("price").textContent=price?fmt(price):"—";
- $("meta").innerHTML="آخر تحديث: "+(q?syriaTime(q.lastQuoteAt||q.timestamp):"—")
-  +" سوريا | عمر البيانات: "+(q&&q.quoteAgeSeconds!=null?Math.round(q.quoteAgeSeconds/60)+" دقيقة":"—")
+ var ageSec=q&&q.timestamp?Math.max(0,Math.round((Date.now()-new Date(q.timestamp))/1000)):(q?q.quoteAgeSeconds:null);
+ $("meta").innerHTML=feedLabel()+" | آخر تحديث: "+(q?syriaTime(q.lastQuoteAt||q.timestamp):"—")
+  +" سوريا | عمر البيانات: "+(ageSec!=null?(ageSec<120?ageSec+" ثانية":Math.round(ageSec/60)+" دقيقة"):"—")
   +" | السبريد: "+(q?fmt(q.spread):"—")+" | الجلسة: "+session
   +(state.err?" | "+state.err:"");
  /* مناطق Order Block/FVG للتنبيه والموقع فقط؛ الإغلاق والإيقاف والأخبار تمنع التنبيه الحي */
@@ -1098,7 +1148,7 @@ function render(){
  var nearInvalidation=null;
  if(res.watchDir>0&&opinions.levels.buyZone)nearInvalidation=opinions.levels.buyZone.bottom;
  if(res.watchDir<0&&opinions.levels.sellZone)nearInvalidation=opinions.levels.sellZone.top;
- var upd=updateOutcomeLog(log,{now:Date.now(),price:price,closed:closed,res:res,
+ var upd=fromTick?{changed:false}:updateOutcomeLog(log,{now:Date.now(),price:price,closed:closed,res:res,
   groups:{levels:opinions.levels.text,value:opinions.value.text},
   nearestLevel:nearestLevel?nearestLevel.label+" "+nearestLevel.text:null,
   invalidation:nearInvalidation,expiresAt:outcomeExpiry(Date.now()),
@@ -1187,8 +1237,8 @@ function render(){
 }
 function cycle(){refreshQuote().then(render);}
 function cycleBars(){refreshBars().then(render);}
-cycle();cycleBars();
-setInterval(cycle,20000);
+cycle();cycleBars();connectFeed();
+setInterval(function(){if(!feedLive)cycle();},20000);
 setInterval(cycleBars,60000);
 }
 </script>
