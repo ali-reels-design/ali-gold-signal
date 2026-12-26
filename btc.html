@@ -17,7 +17,9 @@ h1{font-size:20px;margin:4px 0 2px}.sub{color:var(--mut);font-size:13px;margin-b
 .d-wait{background:#33290c;border-color:var(--yellow)}.d-wait .word{color:#ffd54d}
 .d-near{background:#3a2408;border-color:#e07b1f}.d-near .word{color:#ffb15e;font-size:34px}
 .d-grey{background:#22262c;border-color:var(--grey)}.d-grey .word{color:#c7ced8}
-.price{font-size:30px;font-weight:700;text-align:center;margin-top:10px}
+.price{font-size:20px;font-weight:700;text-align:center;margin-top:8px}
+.nearest{text-align:center;font-size:16px;font-weight:700;margin-top:8px;line-height:1.7}
+.stats{line-height:1.9;font-size:15px;margin-bottom:8px}
 .meta{text-align:center;color:var(--mut);font-size:13px;margin-top:4px;line-height:1.7}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .kv{background:#141920;border:1px solid var(--line);border-radius:10px;padding:9px}
@@ -63,12 +65,15 @@ h2{font-size:17px;margin:0 0 10px}
 
 <div class="card">
   <div id="decision" class="decision d-grey"><div class="word">جارٍ الجلب…</div><div class="why">أجلب السعر والشموع من المصدر</div></div>
-  <div class="price" id="price">—</div>
-  <div class="meta" id="meta">—</div>
+  <div class="nearest" id="nearestLevel">أقرب مستوى يغيّر القرار: —</div>
   <div id="zoneAlert"></div>
   <div class="grid" id="signalBox" style="margin-top:10px"></div>
+  <div class="price" id="price">—</div>
+  <div class="meta" id="meta">—</div>
 </div>
 
+<button class="alt" id="detailsToggle" type="button">التفاصيل</button>
+<div id="details" hidden>
 <div id="opinionCards"></div>
 
 <div class="card"><h2>شروط الخطة الخمسة</h2><div id="conds"></div></div>
@@ -93,7 +98,7 @@ h2{font-size:17px;margin:0 0 10px}
 <label>استيراد JSON</label><input id="importFile" type="file" accept=".json,application/json">
 </div>
 
-<div class="card"><h2>سجل الإشارات</h2><div class="log" id="log"></div></div>
+<div class="card"><h2>سجل النتائج</h2><div class="stats" id="logStats"></div><div class="log" id="log"></div></div>
 
 <div class="card small">
 حدود النسخة: CVD وVolume Profile تقريبيان من حجم التغذية (Tick Volume) لا من بورصة.
@@ -110,6 +115,9 @@ h2{font-size:17px;margin:0 0 10px}
 مجموعتان مختلفتان بلا عامل مكرر: «المناطق والمستويات» فيها مناطق Order Block/FVG والالتقاء وكاماريلا وفيبوناتشي وجدران الخيارات، و«القيمة والزخم» فيها VWAP وPOC وVAH/VAL وCVD والانحياز والدولار؛ المجموعتان لا تغيّران قرار الإشارة 4/5، وتعارضهما يعني الانتظار. الإشارة عند إغلاق شمعة إعادة الاختبار،
 وسعر التنفيذ والسبريد على منصتك مسؤوليتك.
 لا لوت ولا نسبة مخاطرة محسوبة هنا.
+الشاشة الأولى مختصرة والتفاصيل مطوية تحت زر «التفاصيل». سجل النتائج يُحفظ على الجهاز ويتابع الإشارات الكاملة والإعدادات القريبة 3/5 حتى الهدف أو الستوب أو الانتهاء، مع عدّاد 20 إعدادًا.
+</div>
+
 </div>
 
 <script>
@@ -545,12 +553,109 @@ function opinionCards(input){
   conflict:conflict,agree:agree,summaryText:summaryText,
   conflictText:conflict?summaryBody:""};
 }
+
+/* ===== سجل النتائج: تسجيل ومتابعة فقط، لا يغيّر قواعد الإشارة ===== */
+function normalizeLogEntry(x){
+ if(!x||typeof x!=="object")return null;
+ var e={};for(var k in x)e[k]=x[k];
+ e.type=e.type||"signal";
+ e.status=e.status||"open";
+ if(e.maxFav==null)e.maxFav=0;
+ if(e.maxAdv==null)e.maxAdv=0;
+ if(!e.key)e.key=e.type+"-"+(e.time||"")+"-"+(e.dir||"")+"-"+(e.entry==null?"":e.entry);
+ return e;
+}
+function mergeLogs(a,b){
+ var map={},order=[];
+ (a||[]).concat(b||[]).forEach(function(x){
+  var e=normalizeLogEntry(x);if(!e)return;
+  if(!map[e.key])order.push(e.key);
+  /* الحالة الأحدث/المحسومة تتقدّم، وباقي الحقول تُدمج بلا مسح القديم */
+  map[e.key]=Object.assign({},map[e.key]||{},e);
+ });
+ return order.map(function(k){return map[k];})
+  .sort(function(x,y){return new Date(y.time)-new Date(x.time);}).slice(0,200);
+}
+function logStats(log){
+ var s={signals:0,target:0,stop:0,ended:0,open:0,near:0,nearBecame:0,total:0,targetRate:null};
+ (log||[]).forEach(function(x){var e=normalizeLogEntry(x);if(!e)return;s.total++;
+  if(e.type==="near"){s.near++;if(e.status==="became")s.nearBecame++;}
+  else{s.signals++;if(e.status==="target")s.target++;
+   else if(e.status==="stop")s.stop++;
+   else if(e.status==="ended")s.ended++;else s.open++;}
+ });
+ var resolved=s.target+s.stop;
+ s.targetRate=resolved?Math.round(100*s.target/resolved):null;
+ return s;
+}
+function updateOutcomeLog(log,ctx){
+ ctx=ctx||{};
+ var now=ctx.now||Date.now(),price=ctx.price,res=ctx.res||{};
+ var out=mergeLogs(log||[],[]),changed=false;
+ var full=(res.decision==="buy"||res.decision==="sell")&&!ctx.closed;
+ var fullDir=full?(res.decision==="buy"?1:-1):0;
+ out.forEach(function(e){
+  if(e.status!=="open")return;
+  var expired=e.expiresAt&&now>=new Date(e.expiresAt).getTime();
+  if(e.type==="signal"){
+   if(!ctx.closed&&price!=null&&e.entry!=null){
+    var dir=e.dir==="buy"?1:-1,fav=dir*(price-e.entry),adv=-fav;
+    if(fav>e.maxFav){e.maxFav=fav;changed=true;}
+    if(adv>e.maxAdv){e.maxAdv=adv;changed=true;}
+    if(e.target!=null&&dir*(price-e.target)>=0){
+     e.status="target";e.resolvedAt=new Date(now).toISOString();
+     e.maxFav=Math.max(e.maxFav,Math.abs(e.target-e.entry));changed=true;return;}
+    if(e.stop!=null&&dir*(price-e.stop)<=0){
+     e.status="stop";e.resolvedAt=new Date(now).toISOString();
+     e.maxAdv=Math.max(e.maxAdv,Math.abs(e.entry-e.stop));changed=true;return;}
+   }
+   if(expired||(ctx.closed&&ctx.expireOnClosed)){
+    e.status="ended";e.resolvedAt=new Date(now).toISOString();changed=true;}
+  }else if(e.type==="near"){
+   var ndir=e.dir==="buy"?1:-1;
+   if(full&&fullDir===ndir){
+    e.status="became";e.resolvedAt=new Date(now).toISOString();changed=true;return;}
+   var reversed=!ctx.closed&&res.watchDir&&res.watchDir===-ndir;
+   var broken=!ctx.closed&&price!=null&&e.invalidation!=null&&
+    (ndir>0?price<e.invalidation:price>e.invalidation);
+   if(reversed||broken){
+    e.status="cancelled";e.resolvedAt=new Date(now).toISOString();changed=true;return;}
+   if(expired||(ctx.closed&&ctx.expireOnClosed)){
+    e.status="ended";e.resolvedAt=new Date(now).toISOString();changed=true;}
+  }
+ });
+ if(!ctx.closed&&full){
+  var key=res.decision+"-"+(res.trigger?res.trigger.retestTime:"")+"-"+res.entry;
+  if(!out.some(function(e){return e.key===key;})){
+   out.unshift({key:key,type:"signal",status:"open",time:new Date(now).toISOString(),
+    expiresAt:ctx.expiresAt||null,dir:res.decision,score:res.score,
+    entry:res.entry,stop:res.stop,target:res.target,
+    groups:ctx.groups||null,maxFav:0,maxAdv:0});
+   changed=true;
+  }
+ }
+ if(!ctx.closed&&res.near&&res.watchDir){
+  var ndir2=res.watchDir>0?"buy":"sell";
+  var active=out.some(function(e){return e.type==="near"&&e.status==="open"&&e.dir===ndir2;});
+  if(!active){
+   out.unshift({key:"near-"+ndir2+"-"+now,type:"near",status:"open",
+    time:new Date(now).toISOString(),expiresAt:ctx.expiresAt||null,dir:ndir2,
+    score:res.score,missing:(res.missing||[]).slice(),
+    nearestLevel:ctx.nearestLevel||null,invalidation:ctx.invalidation==null?null:ctx.invalidation,
+    groups:ctx.groups||null,maxFav:0,maxAdv:0});
+   changed=true;
+  }
+ }
+ out=out.slice(0,200);
+ return{log:out,changed:changed};
+}
 if(typeof module!=="undefined"&&module.exports){
  module.exports={ema:ema,atr:atr,camarilla:camarilla,lastClosedDay:lastClosedDay,fibonacciH1:fibonacciH1,vwapCalc:vwapCalc,volumeProfile:volumeProfile,
   cvdCalc:cvdCalc,biasOf:biasOf,findTrigger:findTrigger,evaluate:evaluate,
   zonesFromBars:zonesFromBars,findZones:findZones,zoneAlert:zoneAlert,zoneDistance:zoneDistance,
   buildConfluence:buildConfluence,confluenceAlert:confluenceAlert,
-  valueMomentumOpinion:valueMomentumOpinion,levelsOpinion:levelsOpinion,opinionCards:opinionCards};
+  valueMomentumOpinion:valueMomentumOpinion,levelsOpinion:levelsOpinion,opinionCards:opinionCards,
+  normalizeLogEntry:normalizeLogEntry,mergeLogs:mergeLogs,logStats:logStats,updateOutcomeLog:updateOutcomeLog};
 }
 /* ===== الواجهة والجلب ===== */
 if(typeof document!=="undefined"){
@@ -571,6 +676,28 @@ var walls={basis:0,dataDate:"",strongOi:1000,calls:[],puts:[]} /* جدران خ�
 var log=loadJSON("btcLog",[]);
 $("kill").checked=!!loadJSON("btcKill",false);
 $("kill").addEventListener("change",function(){saveJSON("btcKill",$("kill").checked);render();});
+var LOG_KEY="btcLog",IS_BTC=true;
+log=mergeLogs(log,[]);
+function syncDetails(){var open=false;try{open=sessionStorage.getItem("detailsOpen")==="1";}catch(e){}
+ $("details").hidden=!open;$("detailsToggle").textContent=open?"إخفاء التفاصيل":"التفاصيل";}
+$("detailsToggle").addEventListener("click",function(){
+ var open=$("details").hidden;try{sessionStorage.setItem("detailsOpen",open?"1":"0");}catch(e){}syncDetails();});
+syncDetails();
+function syriaWallToUtc(y,mo,d,h,mi){
+ var guess=Date.UTC(y,mo-1,d,h,mi);
+ for(var i=0;i<3;i++){var p=syriaParts(new Date(guess));
+  var shown=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute);
+  guess+=Date.UTC(y,mo-1,d,h,mi)-shown;}
+ return guess;
+}
+function outcomeExpiry(now){
+ if(IS_BTC)return new Date(now+4*3600000).toISOString();
+ var p=syriaParts(new Date(now)),h=+p.hour;
+ var end=syriaWallToUtc(+p.year,+p.month,+p.day,23,0);
+ if(now>=end)end=syriaWallToUtc(+p.year,+p.month,+p.day+1,23,0);
+ return new Date(end).toISOString();
+}
+
 $("exportBtn").addEventListener("click",function(){
  var blob=new Blob([JSON.stringify({log:log},null,2)],{type:"application/json"});
  var a=document.createElement("a");a.href=URL.createObjectURL(blob);
@@ -578,7 +705,7 @@ $("exportBtn").addEventListener("click",function(){
 $("importFile").addEventListener("change",function(ev){
  var f=ev.target.files[0];if(!f)return;var r=new FileReader();
  r.onload=function(){try{var d=JSON.parse(r.result);
-  if(d.log){log=d.log;saveJSON("btcLog",log);}
+  if(d.log){log=mergeLogs(log,d.log);saveJSON("btcLog",log);}
   render();}catch(e){alert("ملف غير صالح");}};
  r.readAsText(f);});
 function wallLevels(){var out=[];
@@ -640,7 +767,7 @@ function render(){
  var nextNews=state.news.filter(function(n){return["USD","EUR","GBP"].indexOf(n.currency)>=0;})[0];
  var newsBlock=false;
  if(nextNews){var mins=(new Date(nextNews.time)-new Date())/60000;newsBlock=mins<=30&&mins>=-15;}
- var lastSig=log[0];
+ var lastSig=log.filter(function(x){return x.type!=="near";})[0];
  var cooldown=lastSig&&(Date.now()-new Date(lastSig.time).getTime())<60*60000;
  var res=evaluate({price:price,atr:atrV,closed:closed,kill:$("kill").checked,newsBlock:newsBlock,
   bias:bias,vwap:vw?vw.vwap:null,poc:vp?vp.poc:null,vah:vp?vp.vah:null,val:vp?vp.val:null,
@@ -661,10 +788,10 @@ function render(){
  $("decision").innerHTML="<div class='word'>"+word+"</div><div class='why'>"
   +res.why+(res.near?"":" — النقاط "+res.score+"/5")+"</div>";
  $("price").textContent=price?fmt(price):"—";
- $("meta").innerHTML="آخر تحديث بيانات: "+(q?syriaTime(q.lastQuoteAt||q.timestamp):"—")
-  +" بتوقيت سوريا<br>عمر البيانات: "+(q&&q.quoteAgeSeconds!=null?Math.round(q.quoteAgeSeconds/60)+" دقيقة":"—")
-  +" | السبريد: "+(q?fmt(q.spread,1):"—")+" | الجلسة: "+session
-  +(state.err?"<br>"+state.err:"");
+ $("meta").innerHTML="آخر تحديث: "+(q?syriaTime(q.lastQuoteAt||q.timestamp):"—")
+  +" سوريا | عمر البيانات: "+(q&&q.quoteAgeSeconds!=null?Math.round(q.quoteAgeSeconds/60)+" دقيقة":"—")
+  +" | السبريد: "+(q?fmt(q.spread):"—")+" | الجلسة: "+session
+  +(state.err?" | "+state.err:"");
  /* مناطق Order Block/FVG للتنبيه والموقع فقط؛ الإغلاق والإيقاف والأخبار تمنع التنبيه الحي */
  var zonesRes=findZones(state.m15,state.h1,state.h4,price,atrV);
  var blocked=closed||$("kill").checked||newsBlock;
@@ -765,20 +892,39 @@ function render(){
   }).join("")
   +"<div class='small'>أصوات قيمة وزخم فقط، ليست إشارة دخول.</div></div>"
 ;
- if(res.entry&&!res.near){
-
-  var hypo=(res.decision!=="buy"&&res.decision!=="sell");
-  $("signalBox").innerHTML=(hypo?"<div class='small'><b>افتراضي للمراقبة فقط — ليست إشارة دخول، القرار استنى.</b></div>":"")
-   +[[hypo?"الدخول الافتراضي للمراقبة فقط":"الدخول",fmt(res.entry)],[hypo?"الستوب الافتراضي":"الستوب",fmt(res.stop)],
-   [hypo?"الهدف الافتراضي":"الهدف الأول",fmt(res.target)],["الإلغاء وراء",fmt(res.invalidation)],
-   ["نسبة الهدف للستوب",fmt(res.ratio,2)]].map(function(x){
+ /* الشاشة الأولى: سبب واحد وأقرب مستوى يغيّر القرار */
+ var nearestCands=[];
+ if(opinions.levels.buyZone)nearestCands.push({label:"أقرب دعم قوي",level:opinions.levels.buyZone.top,
+  distance:opinions.levels.buyZone.distance,text:opinions.levels.buyZone.label+" "+fmt(opinions.levels.buyZone.bottom)+"–"+fmt(opinions.levels.buyZone.top)});
+ if(opinions.levels.sellZone)nearestCands.push({label:"أقرب مقاومة قوية",level:opinions.levels.sellZone.bottom,
+  distance:opinions.levels.sellZone.distance,text:opinions.levels.sellZone.label+" "+fmt(opinions.levels.sellZone.bottom)+"–"+fmt(opinions.levels.sellZone.top)});
+ if((res.decision==="buy"||res.decision==="sell")&&res.invalidation!=null)
+  nearestCands.push({label:"مستوى الإبطال",level:res.invalidation,
+   distance:price==null?null:Math.abs(price-res.invalidation),text:fmt(res.invalidation)});
+ nearestCands=nearestCands.filter(function(x){return x.distance!=null;})
+  .sort(function(a,b){return a.distance-b.distance;});
+ var nearestLevel=nearestCands.length?nearestCands[0]:null;
+ $("nearestLevel").textContent=nearestLevel
+  ?"أقرب مستوى يغيّر القرار: "+nearestLevel.label+" "+nearestLevel.text+" — البعد "+fmt(nearestLevel.distance)
+  :"أقرب مستوى يغيّر القرار: لا مستوى قوي واضح حاليًا";
+ var reason=(res.decision==="closed"||res.decision==="cancelled")?res.why
+  :(res.why+" — "+opinions.summaryText);
+ $("decision").innerHTML="<div class='word'>"+word+"</div><div class='why'>"+reason
+  +(res.near?"":" — النقاط "+res.score+"/5")+"</div>";
+ var nearInvalidation=null;
+ if(res.watchDir>0&&opinions.levels.buyZone)nearInvalidation=opinions.levels.buyZone.bottom;
+ if(res.watchDir<0&&opinions.levels.sellZone)nearInvalidation=opinions.levels.sellZone.top;
+ var upd=updateOutcomeLog(log,{now:Date.now(),price:price,closed:closed,res:res,
+  groups:{levels:opinions.levels.text,value:opinions.value.text},
+  nearestLevel:nearestLevel?nearestLevel.label+" "+nearestLevel.text:null,
+  invalidation:nearInvalidation,expiresAt:outcomeExpiry(Date.now()),
+  expireOnClosed:!IS_BTC});
+ if(upd.changed){log=upd.log;saveJSON(LOG_KEY,log);}
+ if(res.decision==="buy"||res.decision==="sell"){
+  $("signalBox").innerHTML=[["الدخول",fmt(res.entry)],["الستوب",fmt(res.stop)],
+   ["الهدف الأول",fmt(res.target)],["الإلغاء وراء",fmt(res.invalidation)],
+   ["نسبة الهدف للستوب",fmt(res.ratio)]].map(function(x){
    return "<div class='kv'><div class='k'>"+x[0]+"</div><div class='v'>"+x[1]+"</div></div>";}).join("");
-  if(res.decision==="buy"||res.decision==="sell"){
-   var key=res.decision+"-"+res.trigger.retestTime+"-"+fmt(res.entry);
-   if(!log.some(function(x){return x.key===key;})){
-    log.unshift({key:key,time:new Date().toISOString(),dir:res.decision,score:res.score,
-     entry:res.entry,stop:res.stop,target:res.target});
-    log=log.slice(0,100);saveJSON("btcLog",log);}}
  }else $("signalBox").innerHTML="";
  $("conds").innerHTML=res.conds.length?res.conds.map(function(c){
   return "<div class='cond'><span>"+c.name+"</span><span class='"+(c.ok?"yes":"no")+"'>"
@@ -834,10 +980,26 @@ function render(){
    +(price?" ("+fmt(l.level-price)+")":"")+"</span></div>";});
  if(price&&!inserted)html+="<div class='now'><span>السعر الحالي</span><span>"+fmt(price)+"</span></div>";
  $("ladder").innerHTML=html||"<div class='small'>لا مستويات بعد.</div>";
-$("log").innerHTML=log.length?log.map(function(x){
-  return "<div>"+syriaTime(x.time)+" — "+(x.dir==="buy"?"شراء":"بيع")+" "+x.score
-   +"/5، دخول "+fmt(x.entry)+"، ستوب "+fmt(x.stop)+"، هدف "+fmt(x.target)+"</div>";}).join("")
-  :"<div class='small'>لا إشارات مسجلة بعد.</div>";
+ var stats=logStats(log);
+ $("logStats").innerHTML="<b>"+Math.min(stats.total,20)+" من 20 إعدادًا</b>"
+  +" — إشارات كاملة: "+stats.signals+"، وصلت الهدف: "+stats.target
+  +"، ضربت الستوب: "+stats.stop+"، انتهت بلا نتيجة: "+stats.ended
+  +(stats.open?"، مفتوحة: "+stats.open:"")
+  +"<br>نسبة الوصول للهدف من المحسومة: "+(stats.targetRate==null?"لا محسومة بعد":stats.targetRate+"%")
+  +" — إعدادات قريبة 3/5: "+stats.near+"، صارت إشارة كاملة: "+stats.nearBecame;
+ var statusTxt={open:"مفتوحة",target:"وصل الهدف",stop:"ضرب الستوب",ended:"انتهت بلا نتيجة",
+  became:"صارت إشارة كاملة",cancelled:"أُلغي"};
+ $("log").innerHTML=log.length?log.map(function(x){
+  if(x.type==="near")return "<div>"+syriaTime(x.time)+" — قريب 3/5 "
+   +(x.dir==="buy"?"شراء":"بيع")+" — "+(statusTxt[x.status]||x.status)
+   +"<br>الناقص: "+((x.missing||[]).join("، ")||"—")
+   +(x.nearestLevel?"<br>أقرب مستوى: "+x.nearestLevel:"")+"</div>";
+  return "<div>"+syriaTime(x.time)+" — إشارة "+(x.dir==="buy"?"شراء":"بيع")+" "+x.score
+   +"/5، دخول "+fmt(x.entry)+"، ستوب "+fmt(x.stop)+"، هدف "+fmt(x.target)
+   +" — <b>"+(statusTxt[x.status]||x.status)+"</b>"
+   +"<br>أقصى حركة لصالحها "+fmt(x.maxFav||0)+" وضدها "+fmt(x.maxAdv||0)
+   +(x.groups?"<br>"+x.groups.levels+" | "+x.groups.value:"")+"</div>";}).join("")
+  :"<div class='small'>لا إعدادات مسجلة بعد.</div>";
 }
 function cycle(){refreshQuote().then(render);}
 function cycleBars(){refreshBars().then(render);}
