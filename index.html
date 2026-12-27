@@ -67,6 +67,11 @@ button.alt{background:#2a333f}
 .plan{border:none;padding:0;margin-top:10px}.plan h2{font-size:21px}
 button.mini{width:auto;padding:7px 12px;font-size:13px;margin-top:6px}
 .log div{border-bottom:1px solid var(--line);padding:8px 2px;font-size:14px;line-height:1.7}
+.fast{margin-top:12px;padding:12px;border:2px dashed var(--yellow);border-radius:12px;line-height:1.8;font-size:15px;text-align:right;background:#171a20}
+.fast h2{margin-bottom:4px}.fast .fword{font-size:26px;font-weight:800;line-height:1.3}
+.fast-buy{border-color:var(--green)}.fast-buy .fword{color:#3ddc84}
+.fast-sell{border-color:var(--red)}.fast-sell .fword{color:#ff7b72}
+.fast-wait .fword{color:#ffd54d}.fast-grey{border-color:var(--grey)}.fast-grey .fword{color:#c7ced8}
 h2{font-size:17px;margin:0 0 10px}
 </style>
 </head>
@@ -78,6 +83,7 @@ h2{font-size:17px;margin:0 0 10px}
   <div class="statusline"><b id="price">—</b> | <span id="meta">جارٍ الجلب…</span><br><span id="decision">جارٍ الجلب…</span></div>
   <div id="zoneAlert"></div>
   <div id="sessionPlan"></div>
+  <div id="fastMode"></div>
   <div class="grid" id="signalBox" style="margin-top:10px"></div>
   <button class="alt mini" id="alertToggle" type="button">تفعيل صوت/اهتزاز تنبيه المنطقة</button>
 </div>
@@ -116,6 +122,8 @@ h2{font-size:17px;margin:0 0 10px}
 
 <div class="card"><h2>سجل النتائج</h2><div class="stats" id="logStats"></div><div class="log" id="log"></div></div>
 
+<div class="card"><h2>سجل الوضع السريع المنفصل</h2><div class="stats" id="fastLogStats"></div><div class="log" id="fastLog"></div></div>
+
 <div class="card small">
 حدود النسخة: CVD وVolume Profile تقريبيان من حجم التغذية (Tick Volume) لا من بورصة.
 مناطق Order Block تقريبية من آخر شمعة معاكسة قبل إزاحة كاسرة بنية، وفجوات FVG
@@ -133,6 +141,24 @@ h2{font-size:17px;margin:0 0 10px}
 وسعر التنفيذ والسبريد على منصتك مسؤوليتك.
 لا لوت ولا نسبة مخاطرة محسوبة هنا.
 وضع «الخطة أولًا» افتراضيًا: الشاشة الأولى بطاقة خطة الجلسة بسيناريو شراء وسيناريو بيع مشروطين وحالة كل منهما، وتنبيه واحد عند دخول السعر منطقة الخطة، والتفاصيل مطوية تحت زر «التفاصيل». سجل النتائج يُحفظ على الجهاز ويتابع الإشارات الكاملة والإعدادات القريبة 3/5 حتى الهدف أو الستوب أو الانتهاء، مع عدّاد 20 إعدادًا.
+الوضع السريع (أضيف 2026-12-27) تجربة مستقلة أسفل خطة الجلسة بسجل منفصل
+وعدّاد 20، ولا يغيّر الخطة الأصلية ولا شروط 4/5 ولا سجلها. شراء سريع عند
+اكتمال ثلاثة على آخر شمعة M5 مغلقة: إغلاقها فوق POC التقريبي والسعر فوق
+VWAP، وميل CVD التقريبي (آخر 12 شمعة M5، Tick Volume) موجب، وشمعة إزاحة
+شرائية هي نفس آخر شمعة مغلقة جسمها 0.5×ATR على الأقل وإغلاقها فوق قمة
+الشموع الخمس M5 السابقة؛ والبيع السريع بالمرآة تحت POC وVWAP وميل CVD
+سالب وإزاحة هابطة تحت قاع الشموع الخمس السابقة. البوابات: سوق مفتوح وعمر
+بيانات 180 ثانية كحد أقصى وإيقاف يدوي وحظر خبر قوي ‎-30/+15 دقيقة وداخل
+Killzone لندن أو نيويورك وتبريد 60 دقيقة بين إشارات الوضع السريع، ولا
+إشارة من tick وحده. الدخول إغلاق شمعة الإزاحة، والستوب وراء الأبعد من
+طرفها المعاكس وPOC بمقدار 0.10×ATR، والهدف أقرب مستوى قائم وراء الدخول
+بأكثر من 0.1×ATR (VAH/VAL وحدود VWAP وكاماريلا ومستويات الالتقاء
+والجدران، مع تقصيره قبل جدار قوي) ولا إشارة إن كانت نسبة الهدف إلى
+الستوب أقل من 1.5. أرقام الدخول والستوب والهدف مخفية أثناء الانتظار مع
+تسمية الشروط الناقصة. سجل الوضع السريع منفصل تمامًا بمفتاح goldFastLog
+ويتابع كل إشارة سريعة مرة واحدة حتى الهدف أو الستوب أو 23:00 سوريا أو
+إغلاق السوق، بلا تسجيل بسوق مغلق أو بيانات قديمة، والتصدير والاستيراد
+يشملانه واستيراد الجدران لا يمسح أي سجل.
 </div>
 
 </div>
@@ -296,6 +322,150 @@ function evaluate(input){
  out.decision=dir>0?"buy":"sell";
  out.why="نقاط "+out.score+"/5 مع محفز مكتمل";
  return out;
+}
+/* ===== الوضع السريع (2026-12-27): تجربة مستقلة بسجل منفصل، لا تغيّر الخطة الأصلية ولا شروط 4/5 =====
+   شراء سريع عند اكتمال ثلاثة على آخر شمعة M5 مغلقة: إغلاقها فوق POC التقريبي
+   والسعر فوق VWAP، وميل CVD التقريبي (آخر 12 شمعة M5) موجب، وشمعة إزاحة
+   شرائية هي نفس آخر شمعة مغلقة جسمها 0.5×ATR على الأقل وإغلاقها فوق قمة
+   الشموع الخمس M5 السابقة. البيع بالمرآة. البوابات نفسها: سوق مفتوح، عمر
+   بيانات 180 ثانية كحد أقصى، إيقاف يدوي، حظر خبر قوي ‎-30/+15، داخل Killzone
+   لندن أو نيويورك، تبريد 60 دقيقة بين إشارات الوضع السريع، ولا إشارة من tick وحده. */
+function lastClosedBar(bars){
+ var c=(bars||[]).filter(function(b){return !b.isOpen;});
+ return c.length?c[c.length-1]:null;
+}
+function evaluateFast(input){
+ input=input||{};
+ var price=input.price,atrV=input.atr;
+ var out={decision:"wait",why:"",score:0,conds:[],dir:0,missing:[],candleTime:null};
+ var closedBars=(input.m5||[]).filter(function(b){return !b.isOpen;});
+ var last=closedBars.length?closedBars[closedBars.length-1]:null;
+ var prev5=closedBars.length>=6?closedBars.slice(closedBars.length-6,closedBars.length-1):[];
+ if(last)out.candleTime=last.openTime||null;
+ var stale=input.dataAgeSeconds!=null&&input.dataAgeSeconds>180;
+ var poc=input.poc,vwap=input.vwap;
+ var cvdSlope=input.cvdSlope;
+ var body=last?Math.abs(last.close-last.open):0;
+ var hi5=prev5.length===5?Math.max.apply(null,prev5.map(function(x){return x.high;})):null;
+ var lo5=prev5.length===5?Math.min.apply(null,prev5.map(function(x){return x.low;})):null;
+ var dispBuy=!!(last&&atrV&&hi5!=null&&body>=0.5*atrV&&last.close>last.open&&last.close>hi5);
+ var dispSell=!!(last&&atrV&&lo5!=null&&body>=0.5*atrV&&last.close<last.open&&last.close<lo5);
+ var buyConds=[
+  {name:"قبول شرائي: إغلاق M5 فوق POC التقريبي والسعر فوق VWAP",
+   ok:!!(last&&poc!=null&&vwap!=null&&price!=null&&last.close>poc&&price>vwap)},
+  {name:"ميل CVD التقريبي موجب (آخر 12 شمعة M5)",
+   ok:cvdSlope!=null&&cvdSlope>0},
+  {name:"إزاحة شرائية M5: جسم 0.5×ATR على الأقل وإغلاق فوق قمة الشموع الخمس السابقة",
+   ok:dispBuy}];
+ var sellConds=[
+  {name:"قبول بيعي: إغلاق M5 تحت POC التقريبي والسعر تحت VWAP",
+   ok:!!(last&&poc!=null&&vwap!=null&&price!=null&&last.close<poc&&price<vwap)},
+  {name:"ميل CVD التقريبي سالب (آخر 12 شمعة M5)",
+   ok:cvdSlope!=null&&cvdSlope<0},
+  {name:"إزاحة هابطة M5: جسم 0.5×ATR على الأقل وإغلاق تحت قاع الشموع الخمس السابقة",
+   ok:dispSell}];
+ var buyScore=buyConds.filter(function(x){return x.ok;}).length;
+ var sellScore=sellConds.filter(function(x){return x.ok;}).length;
+ var dir=buyScore>sellScore?1:sellScore>buyScore?-1
+  :(dispBuy?1:dispSell?-1:(input.bias?input.bias:1));
+ out.dir=dir;
+ out.conds=dir>0?buyConds:sellConds;
+ out.score=dir>0?buyScore:sellScore;
+ out.missing=out.conds.filter(function(x){return !x.ok;})
+  .map(function(x){return x.name;});
+ if(input.closed||stale){out.decision="closed";
+  out.why="السوق مغلق / بيانات قديمة — لا إشارة سريعة من آخر سعر";
+  out.missing.push("سوق مفتوح وبيانات عمرها 180 ثانية كحد أقصى");return out;}
+ if(input.kill){out.decision="cancelled";
+  out.why="موقوف يدويًا: خبر قوي أو سيولة خفيفة";
+  out.missing.push("إلغاء الإيقاف اليدوي");return out;}
+ if(input.newsBlock){out.decision="cancelled";
+  out.why="نافذة خبر قوي قريبة — استنى بعد الخبر";
+  out.missing.push("انتهاء حظر الخبر القوي ‎-30/+15 دقيقة");return out;}
+ if(!atrV||!price||!last||poc==null||vwap==null){
+  out.why="بيانات شموع أو POC/VWAP غير كافية بعد للوضع السريع";
+  out.missing.push("بيانات M5 وPOC وVWAP كافية");return out;}
+ if(!input.inKillzone)out.missing.push("داخل Killzone لندن أو نيويورك");
+ if(out.score<3||!input.inKillzone){
+  out.why="استنى — الوضع السريع ناقص: "+out.missing.join("، ");return out;}
+ var entry=last.close;
+ var stop=dir>0?Math.min(last.low,poc)-0.10*atrV
+               :Math.max(last.high,poc)+0.10*atrV;
+ var cam=input.cam||{};
+ var cands=(input.targetLevels||[])
+  .concat([input.vah,input.val,input.vwapUpper,input.vwapLower,
+   cam.R2,cam.R3,cam.R4,cam.S2,cam.S3,cam.S4])
+  .filter(function(z){return z!=null&&isFinite(z)
+   &&(dir>0?z>entry+0.1*atrV:z<entry-0.1*atrV);})
+  .sort(function(a,b){return dir>0?a-b:b-a;});
+ if(!cands.length){out.why="استنى — لا مستوى هدف قائم وراء الدخول للوضع السريع";
+  out.missing.push("مستوى هدف وراء الدخول بأكثر من 0.1×ATR");return out;}
+ var target=cands[0];
+ var wall=input.strongWallBetween?input.strongWallBetween(dir,entry,target):null;
+ if(wall!=null)target=wall-dir*0.05*atrV;
+ var risk=Math.abs(entry-stop),reward=Math.abs(target-entry);
+ var ratio=risk?reward/risk:0;
+ out.ratio=ratio;
+ if(ratio<1.5){out.why="استنى — الهدف قريب (نسبة الهدف إلى الستوب "
+   +ratio.toFixed(2)+" أقل من 1.5)";
+  out.missing.push("الهدف قريب — نسبة 1.5 على الأقل");return out;}
+ if(input.cooldown){out.why="استنى — تبريد 60 دقيقة بين إشارات الوضع السريع";
+  out.missing.push("انتهاء تبريد 60 دقيقة");return out;}
+ out.entry=entry;out.stop=stop;out.target=target;
+ out.invalidation=dir>0?Math.min(last.low,poc):Math.max(last.high,poc);
+ out.decision=dir>0?"fast-buy":"fast-sell";
+ out.why="اكتملت شروط الوضع السريع الثلاثة على آخر شمعة M5 مغلقة — تجربة بسجل منفصل، لا تغيّر الخطة الأصلية";
+ return out;
+}
+function fastLogStats(log){
+ var s={signals:0,target:0,stop:0,ended:0,open:0,total:0,targetRate:null};
+ (log||[]).forEach(function(x){var e=normalizeLogEntry(x);if(!e)return;
+  s.total++;s.signals++;
+  if(e.status==="target")s.target++;
+  else if(e.status==="stop")s.stop++;
+  else if(e.status==="ended")s.ended++;else s.open++;});
+ var resolved=s.target+s.stop;
+ s.targetRate=resolved?Math.round(100*s.target/resolved):null;
+ return s;
+}
+function updateFastOutcomeLog(log,ctx){
+ ctx=ctx||{};
+ var now=ctx.now||Date.now(),price=ctx.price,res=ctx.res||{};
+ var out=mergeLogs(log||[],[]),changed=false;
+ var stale=ctx.dataAgeSeconds!=null&&ctx.dataAgeSeconds>180;
+ out.forEach(function(e){
+  if(e.status!=="open")return;
+  var expired=e.expiresAt&&now>=new Date(e.expiresAt).getTime();
+  if(!ctx.closed&&!stale&&price!=null&&e.entry!=null){
+   var dir=e.dir==="buy"?1:-1,fav=dir*(price-e.entry),adv=-fav;
+   if(fav>e.maxFav){e.maxFav=fav;changed=true;}
+   if(adv>e.maxAdv){e.maxAdv=adv;changed=true;}
+   if(e.target!=null&&dir*(price-e.target)>=0){
+    e.status="target";e.resolvedAt=new Date(now).toISOString();
+    e.maxFav=Math.max(e.maxFav,Math.abs(e.target-e.entry));changed=true;return;}
+   if(e.stop!=null&&dir*(price-e.stop)<=0){
+    e.status="stop";e.resolvedAt=new Date(now).toISOString();
+    e.maxAdv=Math.max(e.maxAdv,Math.abs(e.entry-e.stop));changed=true;return;}
+  }
+  if(expired||(ctx.closed&&ctx.expireOnClosed)){
+   e.status="ended";e.resolvedAt=new Date(now).toISOString();changed=true;}
+ });
+ var full=(res.decision==="fast-buy"||res.decision==="fast-sell")
+  &&!ctx.closed&&!stale;
+ if(full){
+  var fdir=res.decision==="fast-buy"?"buy":"sell";
+  var key="fast-"+fdir+"-"+(res.candleTime||"");
+  if(!out.some(function(e){return e.key===key;})){
+   out.unshift({key:key,type:"fast-signal",status:"open",
+    time:new Date(now).toISOString(),candleTime:res.candleTime||null,
+    expiresAt:ctx.expiresAt||null,dir:fdir,score:res.score,
+    entry:res.entry,stop:res.stop,target:res.target,ratio:res.ratio,
+    maxFav:0,maxAdv:0});
+   changed=true;
+  }
+ }
+ out=out.slice(0,200);
+ return{log:out,changed:changed};
 }
 /* ===== مناطق Order Block تقريبية وفجوات FVG: تنبيه وموقع فقط، لا تغيّر قواعد الإشارة ===== */
 function zoneDistance(z,price){
@@ -799,6 +969,8 @@ function updateOutcomeLog(log,ctx){
 if(typeof module!=="undefined"&&module.exports){
  module.exports={ema:ema,atr:atr,camarilla:camarilla,lastClosedDay:lastClosedDay,fibonacciH1:fibonacciH1,vwapCalc:vwapCalc,volumeProfile:volumeProfile,
   cvdCalc:cvdCalc,biasOf:biasOf,findTrigger:findTrigger,evaluate:evaluate,
+  lastClosedBar:lastClosedBar,evaluateFast:evaluateFast,
+  fastLogStats:fastLogStats,updateFastOutcomeLog:updateFastOutcomeLog,
   zonesFromBars:zonesFromBars,findZones:findZones,zoneAlert:zoneAlert,zoneDistance:zoneDistance,
   buildConfluence:buildConfluence,confluenceAlert:confluenceAlert,
   valueMomentumOpinion:valueMomentumOpinion,levelsOpinion:levelsOpinion,opinionCards:opinionCards,
@@ -822,10 +994,12 @@ function loadJSON(k,def){try{var v=localStorage.getItem(k);return v?JSON.parse(v
 function saveJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 var walls=loadJSON("goldWalls",{basis:0,dataDate:"",strongOi:1000,calls:[{},{},{}],puts:[{},{},{}]});
 var log=loadJSON("goldLog",[]);
+var fastLog=loadJSON("goldFastLog",[]);
 $("kill").checked=!!loadJSON("goldKill",false);
 $("kill").addEventListener("change",function(){saveJSON("goldKill",$("kill").checked);render();});
-var LOG_KEY="goldLog",IS_BTC=false;
+var LOG_KEY="goldLog",FAST_LOG_KEY="goldFastLog",IS_BTC=false;
 log=mergeLogs(log,[]);
+fastLog=mergeLogs(fastLog,[]);
 function syncDetails(){var open=false;try{open=sessionStorage.getItem("detailsOpen")==="1";}catch(e){}
  $("details").hidden=!open;$("detailsToggle").textContent=open?"إخفاء التفاصيل":"التفاصيل";}
 $("detailsToggle").addEventListener("click",function(){
@@ -886,7 +1060,7 @@ $("saveWalls").addEventListener("click",function(){
  saveJSON("goldWalls",walls);render();
 });
 $("exportBtn").addEventListener("click",function(){
- var blob=new Blob([JSON.stringify({walls:walls,log:log},null,2)],{type:"application/json"});
+ var blob=new Blob([JSON.stringify({walls:walls,log:log,fastLog:fastLog},null,2)],{type:"application/json"});
  var a=document.createElement("a");a.href=URL.createObjectURL(blob);
  a.download="gold-signal-backup.json";a.click();});
 $("importFile").addEventListener("change",function(ev){
@@ -894,6 +1068,9 @@ $("importFile").addEventListener("change",function(ev){
  r.onload=function(){try{var d=JSON.parse(r.result);
   if(d.walls){walls=d.walls;saveJSON("goldWalls",walls);buildWallForm();}
   if(d.log){log=mergeLogs(log,d.log);saveJSON("goldLog",log);}
+  /* ملف جدران قديم بلا سجل سريع لا يمسح السجل السريع ولا الأصلي */
+  var importedFast=d.fastLog||d.goldFastLog;
+  if(importedFast){fastLog=mergeLogs(fastLog,importedFast);saveJSON("goldFastLog",fastLog);}
   render();}catch(e){alert("ملف غير صالح");}};
  r.readAsText(f);});
 function wallLevels(){var out=[];
@@ -1006,17 +1183,18 @@ function render(fromTick){
  if(nextNews){var mins=(new Date(nextNews.time)-new Date())/60000;newsBlock=mins<=30&&mins>=-15;}
  var lastSig=log.filter(function(x){return x.type!=="near";})[0];
  var cooldown=lastSig&&(Date.now()-new Date(lastSig.time).getTime())<60*60000;
+ var strongWallBetween=function(dir,entry,target){
+   var c=wl.filter(function(w){return w.oi>=strong&&
+     (dir>0?w.level>entry&&w.level<target:w.level<entry&&w.level>target);})
+    .sort(function(a,b){return dir>0?a.level-b.level:b.level-a.level;});
+   return c.length?c[0].level:null;};
  var res=evaluate({price:price,atr:atrV,closed:closed,kill:$("kill").checked,newsBlock:newsBlock,
   bias:bias,vwap:vw?vw.vwap:null,poc:vp?vp.poc:null,vah:vp?vp.vah:null,val:vp?vp.val:null,
   cam:cam,asiaHigh:asiaHigh,asiaLow:asiaLow,prevHigh:prevDay?prevDay.high:null,
   prevLow:prevDay?prevDay.low:null,m5:state.m5,cvdSlope:cvd.slope,inKillzone:inK,
   dxyAgainst:function(dir){return dir>0?dxyChg>0.03:dxyChg<-0.03;},
   wallBroken:wallBroken,cooldown:cooldown,
-  strongWallBetween:function(dir,entry,target){
-   var c=wl.filter(function(w){return w.oi>=strong&&
-     (dir>0?w.level>entry&&w.level<target:w.level<entry&&w.level>target);})
-    .sort(function(a,b){return dir>0?a.level-b.level:b.level-a.level;});
-   return c.length?c[0].level:null;}});
+  strongWallBetween:strongWallBetween});
  var words={buy:"شراء",sell:"بيع",wait:"استنى",cancelled:"ملغي",closed:"السوق مغلق"};
  var cls={buy:"d-buy",sell:"d-sell",wait:"d-wait",cancelled:"d-grey",closed:"d-grey"};
  /* تنبيه قرب 3/5 برتقالي للمراقبة فقط، لا يغيّر القرار ولا يُسجَّل كإشارة */
@@ -1079,6 +1257,59 @@ function render(fromTick){
  }
  $("confluence").innerHTML=confHtml(conf.resistances,"resistance")
   +confHtml(conf.supports,"support");
+ /* الوضع السريع: بطاقة مستقلة أسفل خطة الجلسة، قرارها وسجلها منفصلان.
+    لا تسجيل من tick وحده: التسجيل فقط في تحديث الشموع الدوري لا في render من tick. */
+ var fastAgeSec=q&&q.timestamp?Math.max(0,Math.round((Date.now()-new Date(q.timestamp))/1000))
+  :(q?q.quoteAgeSeconds:null);
+ var fastTargetLevels=[];
+ (conf.all||[]).forEach(function(c){
+  fastTargetLevels.push(c.side==="resistance"?c.bottom:c.top);});
+ wl.forEach(function(w){fastTargetLevels.push(w.level);});
+ var lastFastBar=lastClosedBar(state.m5);
+ var lastFastSig=fastLog.length?fastLog[0]:null;
+ var fastCooldown=!!(lastFastSig
+  &&(Date.now()-new Date(lastFastSig.time).getTime())<60*60000
+  &&(!lastFastBar||lastFastSig.candleTime!==lastFastBar.openTime));
+ var fastRes=evaluateFast({price:price,atr:atrV,closed:closed,
+  dataAgeSeconds:fastAgeSec,kill:$("kill").checked,newsBlock:newsBlock,
+  inKillzone:inK,cooldown:fastCooldown,bias:bias,m5:state.m5,
+  poc:vp?vp.poc:null,vwap:vw?vw.vwap:null,
+  vwapUpper:vw?vw.upper:null,vwapLower:vw?vw.lower:null,
+  vah:vp?vp.vah:null,val:vp?vp.val:null,cam:cam,cvdSlope:cvd.slope,
+  targetLevels:fastTargetLevels,strongWallBetween:strongWallBetween});
+ var updFast=fromTick?{changed:false}:updateFastOutcomeLog(fastLog,
+  {now:Date.now(),price:price,closed:closed,dataAgeSeconds:fastAgeSec,
+   res:fastRes,expiresAt:outcomeExpiry(Date.now()),expireOnClosed:true});
+ if(updFast.changed){fastLog=updFast.log;saveJSON(FAST_LOG_KEY,fastLog);}
+ var fastStats=fastLogStats(fastLog);
+ var fastWord=fastRes.decision==="fast-buy"?"شراء سريع"
+  :fastRes.decision==="fast-sell"?"بيع سريع"
+  :fastRes.decision==="closed"?"مغلق"
+  :fastRes.decision==="cancelled"?"ملغي":"استنى";
+ var fastCls=fastRes.decision==="fast-buy"?"fast-buy"
+  :fastRes.decision==="fast-sell"?"fast-sell"
+  :(fastRes.decision==="closed"||fastRes.decision==="cancelled")?"fast-grey":"fast-wait";
+ var fastSignal=fastRes.decision==="fast-buy"||fastRes.decision==="fast-sell";
+ $("fastMode").innerHTML="<div class='fast "+fastCls+"'>"
+  +"<h2>الوضع السريع — تجربة بسجل منفصل</h2>"
+  +"<div class='fword'>"+fastWord+"</div>"
+  +"<div>"+fastRes.why+"</div>"
+  +(fastRes.conds.length?fastRes.conds.map(function(c){
+    return "<div class='cond'><span>"+c.name+"</span><span class='"
+     +(c.ok?"yes":"no")+"'>"+(c.ok?"نعم":"لا")+"</span></div>";}).join(""):"")
+  +(!fastSignal&&fastRes.missing.length
+    ?"<div>الناقص: "+fastRes.missing.join("، ")+"</div>":"")
+  +(fastSignal?"<div class='grid' style='margin-top:8px'>"
+    +[["الدخول",fmt(fastRes.entry)],["الستوب",fmt(fastRes.stop)],
+      ["الهدف الأول",fmt(fastRes.target)],
+      ["نسبة الهدف للستوب",fmt(fastRes.ratio)]].map(function(x){
+      return "<div class='kv'><div class='k'>"+x[0]+"</div><div class='v'>"
+       +x[1]+"</div></div>";}).join("")+"</div>":"")
+  +"<div class='small'>POC وCVD تقريبيان من Tick Volume. قرار مستقل عن القرار الكبير، "
+  +"ولا يغيّر الخطة الأصلية ولا شروط 4/5. سجل سريع منفصل: "
+  +Math.min(fastStats.total,20)+" من 20 — هدف "+fastStats.target
+  +"، ستوب "+fastStats.stop+"، منتهية "+fastStats.ended
+  +(fastStats.open?"، مفتوحة "+fastStats.open:"")+".</div></div>";
  /* مجموعتا رأي مختلفتان تحت القرار الكبير، للمراقبة فقط */
  var opinions=opinionCards({bias:bias,price:price,vwap:vw?vw.vwap:null,
   poc:vp?vp.poc:null,vah:vp?vp.vah:null,val:vp?vp.val:null,
@@ -1272,6 +1503,19 @@ function render(fromTick){
    +"<br>أقصى حركة لصالحها "+fmt(x.maxFav||0)+" وضدها "+fmt(x.maxAdv||0)
    +(x.groups?"<br>"+x.groups.levels+" | "+x.groups.value:"")+"</div>";}).join("")
   :"<div class='small'>لا إعدادات مسجلة بعد.</div>";
+ $("fastLogStats").innerHTML="<b>"+Math.min(fastStats.total,20)+" من 20 إشارة سريعة</b>"
+  +" — وصلت الهدف: "+fastStats.target+"، ضربت الستوب: "+fastStats.stop
+  +"، انتهت بلا نتيجة: "+fastStats.ended
+  +(fastStats.open?"، مفتوحة: "+fastStats.open:"")
+  +"<br>نسبة الوصول للهدف من المحسومة: "
+  +(fastStats.targetRate==null?"لا محسومة بعد":fastStats.targetRate+"%")
+  +" — سجل منفصل تمامًا عن سجل الخطة الأصلية.";
+ $("fastLog").innerHTML=fastLog.length?fastLog.map(function(x){
+  return "<div>"+syriaTime(x.time)+" — إشارة سريعة "+(x.dir==="buy"?"شراء":"بيع")
+   +"، دخول "+fmt(x.entry)+"، ستوب "+fmt(x.stop)+"، هدف "+fmt(x.target)
+   +" — <b>"+(statusTxt[x.status]||x.status)+"</b>"
+   +"<br>أقصى حركة لصالحها "+fmt(x.maxFav||0)+" وضدها "+fmt(x.maxAdv||0)+"</div>";}).join("")
+  :"<div class='small'>لا إشارات سريعة مسجلة بعد.</div>";
 }
 function cycle(){refreshQuote().then(render);}
 function cycleBars(){refreshBars().then(render);}
