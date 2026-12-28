@@ -58,6 +58,7 @@ button.alt{background:#2a333f}
 .small{color:var(--mut);font-size:13px;line-height:1.8}
 .plan{margin-top:12px;padding:12px;border:2px solid var(--line);border-radius:12px;line-height:1.8;font-size:15px;text-align:right}
 .plan h2{margin-bottom:6px}.plan .buy-line{color:#3ddc84}.plan .sell-line{color:#ff7b72}
+.session-now{background:#26303d;border:1px solid #7d8aa0;border-radius:10px;padding:9px 11px;margin-bottom:10px;font-weight:800;line-height:1.7}
 .statusline{font-size:14px;line-height:1.8;text-align:center;color:var(--mut)}
 .statusline b{color:var(--txt);font-size:17px}
 .scenario{border:2px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;line-height:1.85}
@@ -796,6 +797,55 @@ function sessionWindow(now,isBtc){
  return{key:nextDateString(c.date)+"-london",name:"لندن القادمة 10:00–13:00 سوريا",
   frozen:false,startHour:10,endHour:13};
 }
+/* تسمية عرض فقط: الجلسة الحالية وتاريخ الخطة المعروضة، بلا تغيير أي قاعدة */
+function sessionPlanLabel(now,closed){
+ var c=syriaClock(now),mins=c.minutes;
+ var p=c.date.split("-").map(Number);
+ var dow=new Date(Date.UTC(p[0],p[1]-1,p[2])).getUTCDay();
+ var tomorrow=nextDateString(c.date);
+ var dayNames=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+ function addDays(dateStr,days){
+  var q=dateStr.split("-").map(Number);
+  var d=new Date(Date.UTC(q[0],q[1]-1,q[2]+days));
+  return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")
+   +"-"+String(d.getUTCDate()).padStart(2,"0");
+ }
+ function weekdayOf(dateStr){
+  var q=dateStr.split("-").map(Number);
+  return dayNames[new Date(Date.UTC(q[0],q[1]-1,q[2])).getUTCDay()];
+ }
+ function planText(kind,dateStr,time,frozen){
+  var rel=dateStr===c.date?"اليوم ":dateStr===tomorrow?"بكرا ":"";
+  var q=dateStr.split("-").map(Number);
+  return "الخطة المعروضة: "+kind+" "+rel+weekdayOf(dateStr)+" "
+   +q[2]+"/"+q[1]+"، "+time+" سوريا"+(frozen?"، متجمدة":"");
+ }
+ var weekendClosed=dow===6||dow===0||(dow===5&&mins>=1380)||(dow===1&&mins<120);
+ if(weekendClosed){
+  var nextMonday=c.date;
+  while(weekdayOf(nextMonday)!=="الاثنين")nextMonday=addDays(nextMonday,1);
+  return "السوق مغلق — عطلة نهاية الأسبوع | "
+   +planText("تحضير لندن",nextMonday,"10:00–13:00",false);
+ }
+ if(mins<120)
+  return "هلأ خارج Killzone — قبل آسيا | "
+   +planText("تحضير لندن",c.date,"10:00–13:00",false);
+ if(mins<600)
+  return "هلأ آسيا — مراقبة، خارج Killzone | "
+   +planText("تحضير لندن",c.date,"10:00–13:00",false);
+ if(mins<780)
+  return "هلأ لندن Killzone | "
+   +planText("خطة لندن",c.date,"10:00–13:00",true);
+ if(mins<900)
+  return "هلأ بين لندن ونيويورك — خارج Killzone، لندن خلصت 13:00 | "
+   +planText("تحضير نيويورك",c.date,"15:00–18:00",false);
+ if(mins<1080)
+  return "هلأ نيويورك Killzone | "
+   +planText("خطة نيويورك",c.date,"15:00–18:00",true);
+ var nextLondon=addDays(c.date,dow===5?3:1);
+ return "هلأ خارج Killzone — نيويورك خلصت 18:00 | "
+  +planText("تحضير لندن",nextLondon,"10:00–13:00",false);
+}
 function planCandidate(conf,zonesResult,side,price,atrV){
  var cands=[],maxDist=atrV?6*atrV:Infinity;
  ((conf&&conf.all)||[]).forEach(function(c){
@@ -974,7 +1024,7 @@ if(typeof module!=="undefined"&&module.exports){
   zonesFromBars:zonesFromBars,findZones:findZones,zoneAlert:zoneAlert,zoneDistance:zoneDistance,
   buildConfluence:buildConfluence,confluenceAlert:confluenceAlert,
   valueMomentumOpinion:valueMomentumOpinion,levelsOpinion:levelsOpinion,opinionCards:opinionCards,
-  singleWatchAlert:singleWatchAlert,sessionWindow:sessionWindow,buildSessionPlan:buildSessionPlan,scenarioState:scenarioState,planZoneAlert:planZoneAlert,
+  singleWatchAlert:singleWatchAlert,sessionWindow:sessionWindow,sessionPlanLabel:sessionPlanLabel,buildSessionPlan:buildSessionPlan,scenarioState:scenarioState,planZoneAlert:planZoneAlert,
   normalizeLogEntry:normalizeLogEntry,mergeLogs:mergeLogs,logStats:logStats,updateOutcomeLog:updateOutcomeLog};
 }
 /* ===== الواجهة والجلب ===== */
@@ -1349,6 +1399,7 @@ function render(fromTick){
  if(!planAlert)lastPlanAlertKey="";
  var inMiddle=buyState.status==="far"&&sellState.status==="far";
  $("sessionPlan").innerHTML="<div class='plan'><h2>خطة الجلسة — "+sessionPlan.sessionName+"</h2>"
+  +"<div class='session-now'>"+sessionPlanLabel(Date.now(),closed)+"</div>"
   +(closed?"<div class='warn'>من آخر بيانات — السوق مغلق/بيانات قديمة، بلا تنبيه حي.</div>":"")
   +scenarioHtml(buyState,"buy")+scenarioHtml(sellState,"sell")
   +(inMiddle?"<div class='zone-alert za-mid'>إذا السعر بالنص ما في شغل — استنى وصوله لمنطقة</div>":"")
