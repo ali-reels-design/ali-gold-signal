@@ -68,7 +68,7 @@ button.alt{background:#2a333f}
 .plan{border:none;padding:0;margin-top:10px}.plan h2{font-size:21px}
 button.mini{width:auto;padding:7px 12px;font-size:13px;margin-top:6px}
 .log div{border-bottom:1px solid var(--line);padding:8px 2px;font-size:14px;line-height:1.7}
-.fast{margin-top:12px;padding:12px;border:2px dashed var(--yellow);border-radius:12px;line-height:1.8;font-size:15px;text-align:right;background:#171a20}
+.scalp{border-style:solid!important;background:#101820}.fast{margin-top:12px;padding:12px;border:2px dashed var(--yellow);border-radius:12px;line-height:1.8;font-size:15px;text-align:right;background:#171a20}
 .fast h2{margin-bottom:4px}.fast .fword{font-size:26px;font-weight:800;line-height:1.3}
 .fast-buy{border-color:var(--green)}.fast-buy .fword{color:#3ddc84}
 .fast-sell{border-color:var(--red)}.fast-sell .fword{color:#ff7b72}
@@ -78,13 +78,14 @@ h2{font-size:17px;margin:0 0 10px}
 </head>
 <body>
 <h1>برنامج إشارة الذهب</h1>
-<div class="sub">نسخة مستقلة احتياطية — تعمل من متصفح الموبايل بلا Muse. تنبيه وعرض فقط، لا تنفيذ صفقات.</div>
+<div class="sub">نسخة مستقلة احتياطية — تعمل من متصفح الموبايل بلا Muse. تنبيه وعرض فقط، لا تنفيذ صفقات. نسخة السكالبينغ 2026-12-30.</div>
 
 <div class="card">
   <div class="statusline"><b id="price">—</b> | <span id="meta">جارٍ الجلب…</span><br><span id="decision">جارٍ الجلب…</span></div>
   <div id="zoneAlert"></div>
   <div id="sessionPlan"></div>
   <div id="fastMode"></div>
+  <div id="scalpMode"></div>
   <div class="grid" id="signalBox" style="margin-top:10px"></div>
   <button class="alt mini" id="alertToggle" type="button">تفعيل صوت/اهتزاز تنبيه المنطقة</button>
 </div>
@@ -125,6 +126,8 @@ h2{font-size:17px;margin:0 0 10px}
 
 <div class="card"><h2>سجل الوضع السريع المنفصل</h2><div class="stats" id="fastLogStats"></div><div class="log" id="fastLog"></div></div>
 
+<div class="card"><h2>سجل السكالبينغ المنفصل</h2><div class="stats" id="scalpLogStats"></div><div class="log" id="scalpLog"></div></div>
+
 <div class="card small">
 حدود النسخة: CVD وVolume Profile تقريبيان من حجم التغذية (Tick Volume) لا من بورصة.
 مناطق Order Block تقريبية من آخر شمعة معاكسة قبل إزاحة كاسرة بنية، وفجوات FVG
@@ -160,6 +163,24 @@ Killzone لندن أو نيويورك وتبريد 60 دقيقة بين إشار
 ويتابع كل إشارة سريعة مرة واحدة حتى الهدف أو الستوب أو 23:00 سوريا أو
 إغلاق السوق، بلا تسجيل بسوق مغلق أو بيانات قديمة، والتصدير والاستيراد
 يشملانه واستيراد الجدران لا يمسح أي سجل.
+وضع السكالبينغ (أضيف 2026-12-30) تجربة ثالثة منفصلة تمامًا عن الخطة الأصلية
+4/5 والوضع السريع، بسجل وعدّاد 20 منفصلين، تنبيه وعرض فقط بلا تنفيذ أو
+لوت أو مخاطرة. الاتجاه M5 من EMA50/EMA100 وVWAP وميل CVD التقريبي، والمكان
+فقط عند دعم/مقاومة أو POC أو Order Block/FVG أو كاماريلا يومية من آخر شمعة
+يومية مغلقة مع تاريخها أو فيبوناتشي H1 ‏38.2/50/61.8 من آخر موجة واضحة أو
+جدار خيارات OI/OI Change قريب من ملف CME/Barchart المستورد. العوامل المشتقة
+من السعر عائلة واحدة في عدّ الالتقاء، وجدار الخيارات عائلة مستقلة. المحفز
+على آخر شمعة M1 أو M5 مغلقة: رفض عند المكان أو كسر وإعادة اختبار مع إزاحة.
+الوقف وراء الإلغاء، والهدف الأول أقرب حاجز قائم مع تقصيره قبل جدار قوي
+حديث، ولا إشارة إن قلّت النسبة الصافية بعد السبريد عن 1.5. البوابات: سوق
+مفتوح وبيانات لا يتجاوز عمرها 180 ثانية وسبريد لا يتجاوز 0.20×ATR M5
+وإيقاف يدوي وحظر خبر قوي ‎-30/+15 وداخل Killzone لندن أو نيويورك وتبريد
+15 دقيقة وإيقاف سكالبينغ بقية اليوم بعد خسارتين متتاليتين. أرقام الدخول
+والوقف والهدف مخفية أثناء «استنى» مع تسمية الناقص. لا تحديث حي لجداول
+Barchart/CME هنا؛ الجدران من آخر ملف مستورد مع تاريخها وOI وOI Change وفرق
+الأساس، وإن غابت أو قدمت أكثر من 4 أيام تُوسم ولا تمنع كل إشارة ولا تؤهل
+وحدها كمكان ولا تقصّر الهدف. سجل السكالبينغ بمفتاح goldScalpLog ويشمله
+التصدير والاستيراد، واستيراد الجدران لا يمسح أي سجل.
 </div>
 
 </div>
@@ -461,6 +482,239 @@ function updateFastOutcomeLog(log,ctx){
     time:new Date(now).toISOString(),candleTime:res.candleTime||null,
     expiresAt:ctx.expiresAt||null,dir:fdir,score:res.score,
     entry:res.entry,stop:res.stop,target:res.target,ratio:res.ratio,
+    maxFav:0,maxAdv:0});
+   changed=true;
+  }
+ }
+ out=out.slice(0,200);
+ return{log:out,changed:changed};
+}
+
+/* ===== وضع السكالبينغ (2026-12-30): تجربة ثالثة منفصلة تمامًا =====
+   اتجاه M5: EMA50/EMA100 + VWAP + ميل CVD التقريبي؛ يلزم EMA مع الاتجاه
+   وصوت واحد على الأقل من VWAP/CVD (2 من 3). المكان فقط عند مستوى قائم
+   (دعم/مقاومة/POC/Order Block/FVG/Camarilla/Fibonacci/جدار خيارات حديث).
+   العوامل المشتقة من السعر عائلة واحدة، والخيارات عائلة مستقلة.
+   محفز آخر شمعة M1 أو M5 مغلقة: رفض جسمه 0.30×ATR M5 على الأقل ويكسر
+   بنية 3 شموع، أو كسر بإزاحة جسمها 0.45×ATR على الأقل لبنية 5 شموع ثم
+   إعادة اختبار على الشمعة الأخيرة ضمن 0.15×ATR من البنية.
+   وقف وراء الإلغاء بـmax(السبريد،0.08×ATR)، وهدف أقرب حاجز بعد
+   0.35×ATR مع تقصيره قبل جدار قوي حديث، ونسبة صافية
+   (المكافأة-السبريد)/(المخاطرة+السبريد) لا تقل عن 1.5.
+   بوابات: سوق مفتوح، عمر بيانات ≤180 ثانية، سبريد ≤0.20×ATR، إيقاف
+   يدوي، خبر قوي -30/+15، Killzone، تبريد 15 دقيقة، إيقاف بعد خسارتين. */
+function scalpDirection(input){
+ var closes=(input.m5||[]).filter(function(b){return !b.isOpen;})
+  .map(function(b){return b.close;});
+ var last=closes.length?closes[closes.length-1]:null;
+ var e50=input.ema50!=null?input.ema50:(closes.length>=50?ema(closes,50):null);
+ var e100=input.ema100!=null?input.ema100:(closes.length>=100?ema(closes,100):null);
+ var emaDir=0;
+ if(last!=null&&e50!=null&&e100!=null){
+  if(e50>e100&&last>=e50)emaDir=1;
+  else if(e50<e100&&last<=e50)emaDir=-1;
+ }
+ var vwapDir=input.price!=null&&input.vwap!=null
+  ?(input.price>input.vwap?1:input.price<input.vwap?-1:0):0;
+ var cvdDir=input.cvdSlope>0?1:input.cvdSlope<0?-1:0;
+ var votes=[emaDir,vwapDir,cvdDir];
+ var buy=votes.filter(function(x){return x>0;}).length;
+ var sell=votes.filter(function(x){return x<0;}).length;
+ var dir=buy>sell?1:sell>buy?-1:0;
+ var score=dir>0?buy:dir<0?sell:0;
+ return{dir:dir,score:score,emaDir:emaDir,vwapDir:vwapDir,cvdDir:cvdDir,
+  ema50:e50,ema100:e100,ok:!!dir&&emaDir===dir&&score>=2};
+}
+function scalpLevelDistance(level,price){
+ if(price>=level.bottom&&price<=level.top)return 0;
+ return price<level.bottom?level.bottom-price:price-level.top;
+}
+function normalizeScalpLevels(levels){
+ return (levels||[]).filter(function(l){return l&&(l.price!=null||(l.bottom!=null&&l.top!=null));})
+  .map(function(l){
+   var b=l.bottom!=null?l.bottom:l.price,t=l.top!=null?l.top:l.price;
+   return{label:l.label||"مستوى",bottom:Math.min(b,t),top:Math.max(b,t),
+    factors:(l.factors||[l.label||"مستوى"]).slice(),
+    families:(l.families||[l.family||"price"]).slice(),
+    weight:l.weight||1,strongWall:!!l.strongWall,wallFresh:l.wallFresh!==false,
+    oi:l.oi,oiChange:l.oiChange,expiry:l.expiry};
+  });
+}
+function findScalpTrigger(bars,tf,dir,atrV,levels){
+ var c=(bars||[]).filter(function(b){return !b.isOpen;});
+ if(!dir||!atrV||c.length<7)return null;
+ var last=c[c.length-1],body=Math.abs(last.close-last.open);
+ var prior3=c.slice(c.length-4,c.length-1);
+ var struct3=dir>0?Math.max.apply(null,prior3.map(function(x){return x.high;}))
+  :Math.min.apply(null,prior3.map(function(x){return x.low;}));
+ var sorted=levels.slice().sort(function(a,b){
+  return scalpLevelDistance(a,last.close)-scalpLevelDistance(b,last.close);});
+ /* رفض عند المكان على آخر شمعة مغلقة */
+ if(body>=0.30*atrV&&(dir>0?last.close>last.open&&last.close>struct3
+     :last.close<last.open&&last.close<struct3)){
+  for(var i=0;i<sorted.length;i++){var L=sorted[i];
+   var rejected=dir>0
+    ?(last.low<=L.top+0.10*atrV&&last.low>=L.bottom-0.80*atrV&&last.close>L.top)
+    :(last.high>=L.bottom-0.10*atrV&&last.high<=L.top+0.80*atrV&&last.close<L.bottom);
+   if(rejected)return{dir:dir,tf:tf,pattern:"رفض",entry:last.close,
+    extreme:dir>0?last.low:last.high,struct:struct3,level:L,
+    candleTime:last.openTime||null};
+  }
+ }
+ /* كسر وإعادة اختبار: الإزاحة قبل الشمعة الأخيرة، والاختبار هو الأخيرة */
+ if(dir>0?last.close<=last.open:last.close>=last.open)return null;
+ for(var d=c.length-2;d>=Math.max(5,c.length-7);d--){
+  var db=c[d],dbody=Math.abs(db.close-db.open);
+  if(dbody<0.45*atrV)continue;
+  var prev5=c.slice(d-5,d);
+  var struct=dir>0?Math.max.apply(null,prev5.map(function(x){return x.high;}))
+   :Math.min.apply(null,prev5.map(function(x){return x.low;}));
+  var broke=dir>0?db.close>db.open&&db.close>struct
+   :db.close<db.open&&db.close<struct;
+  if(!broke)continue;
+  var retest=dir>0
+   ?(last.low<=struct+0.15*atrV&&last.low>=struct-0.35*atrV&&last.close>struct)
+   :(last.high>=struct-0.15*atrV&&last.high<=struct+0.35*atrV&&last.close<struct);
+  if(!retest)continue;
+  var nearLevel=null;
+  for(var j=0;j<sorted.length;j++){
+   if(scalpLevelDistance(sorted[j],struct)<=0.35*atrV){nearLevel=sorted[j];break;}
+  }
+  if(!nearLevel)continue;
+  return{dir:dir,tf:tf,pattern:"كسر وإعادة اختبار",entry:last.close,
+   extreme:dir>0?Math.min(last.low,struct):Math.max(last.high,struct),
+   struct:struct,level:nearLevel,candleTime:last.openTime||null};
+ }
+ return null;
+}
+function evaluateScalp(input){
+ input=input||{};
+ var price=input.price,atrV=input.atr,spread=input.spread;
+ var levels=normalizeScalpLevels(input.locationLevels);
+ var direction=scalpDirection(input),dir=direction.dir;
+ var out={decision:"wait",why:"",dir:dir,score:direction.score,conds:[],
+  missing:[],candleTime:null,location:null,trigger:null,
+  wallsAbsent:!!input.wallsAbsent,wallsStale:!!input.wallsStale};
+ var stale=input.dataAgeSeconds!=null&&input.dataAgeSeconds>180;
+ var trig=dir?(findScalpTrigger(input.m1,"M1",dir,atrV,levels)
+  ||findScalpTrigger(input.m5,"M5",dir,atrV,levels)):null;
+ out.trigger=trig;
+ if(trig){out.candleTime=trig.candleTime;out.location=trig.level;}
+ else if(price!=null&&levels.length){
+  out.location=levels.slice().sort(function(a,b){
+   return scalpLevelDistance(a,price)-scalpLevelDistance(b,price);})[0];
+  if(atrV&&scalpLevelDistance(out.location,price)>0.5*atrV)out.location=null;
+ }
+ var locationOk=!!trig||!!out.location;
+ var triggerOk=!!trig;
+ var spreadOk=spread!=null&&isFinite(spread)&&spread>=0&&atrV&&spread<=0.20*atrV;
+ out.conds=[
+  {name:"اتجاه M5: EMA50/EMA100 مع VWAP أو CVD التقريبي (2 من 3)",
+   ok:direction.ok},
+  {name:"المكان عند دعم/مقاومة أو POC أو Order Block/FVG أو Camarilla أو Fibonacci أو جدار خيارات",
+   ok:locationOk},
+  {name:"محفز M1/M5 مغلق: رفض أو كسر وإعادة اختبار مع إزاحة",ok:triggerOk},
+  {name:"سبريد معروف ولا يتجاوز 0.20×ATR M5",ok:!!spreadOk}];
+ out.missing=out.conds.filter(function(x){return !x.ok;})
+  .map(function(x){return x.name;});
+ if(input.closed||stale){out.decision="closed";
+  out.why="السوق مغلق / بيانات قديمة — لا إشارة سكالبينغ من آخر سعر";
+  out.missing.push("سوق مفتوح وبيانات عمرها 180 ثانية كحد أقصى");return out;}
+ if(input.kill){out.decision="cancelled";
+  out.why="موقوف يدويًا: خبر قوي أو سيولة خفيفة";
+  out.missing.push("إلغاء الإيقاف اليدوي");return out;}
+ if(input.newsBlock){out.decision="cancelled";
+  out.why="نافذة خبر قوي قريبة — استنى بعد الخبر";
+  out.missing.push("انتهاء حظر الخبر القوي ‎-30/+15 دقيقة");return out;}
+ if(input.lossBlock){out.decision="cancelled";
+  out.why="إيقاف السكالبينغ بقية اليوم بعد خسارتين متتاليتين";
+  out.missing.push("يوم جديد بعد خسارتين متتاليتين في السكالبينغ");return out;}
+ if(!atrV||price==null){out.why="بيانات شموع M1/M5 غير كافية بعد للسكالبينغ";
+  out.missing.push("بيانات M1/M5 وATR كافية");return out;}
+ if(!input.inKillzone)out.missing.push("داخل Killzone لندن أو نيويورك");
+ if(out.missing.length){
+  out.why="استنى — السكالبينغ ناقص: "+out.missing.join("، ");return out;}
+ if(Math.abs(price-trig.entry)>0.35*atrV){
+  out.why="استنى — السعر ابتعد عن إغلاق محفز السكالبينغ";
+  out.missing.push("سعر قريب من إغلاق المحفز ضمن 0.35×ATR");return out;}
+ var buffer=Math.max(spread,0.08*atrV);
+ var stop=trig.extreme-dir*buffer;
+ var cands=(input.targetLevels||[]).map(function(x){
+   return typeof x==="number"?{price:x,label:"مستوى هدف"}:x;})
+  .filter(function(x){return x&&x.price!=null&&isFinite(x.price)
+   &&(dir>0?x.price>trig.entry+0.35*atrV:x.price<trig.entry-0.35*atrV)
+   &&(!trig.level||x.label!==trig.level.label);})
+  .sort(function(a,b){return dir>0?a.price-b.price:b.price-a.price;});
+ if(!cands.length){out.why="استنى — لا حاجز هدف قائم وراء الدخول للسكالبينغ";
+  out.missing.push("حاجز هدف وراء الدخول بأكثر من 0.35×ATR");return out;}
+ var target=cands[0].price,targetLabel=cands[0].label;
+ var wall=input.strongWallBetween?input.strongWallBetween(dir,trig.entry,target):null;
+ if(cands[0].strongWall&&cands[0].wallFresh!==false)
+  wall=wall==null?target:(dir>0?Math.min(wall,target):Math.max(wall,target));
+ if(wall!=null){target=wall-dir*Math.max(spread,0.05*atrV);
+  targetLabel="قبل جدار خيارات قوي حديث";}
+ var risk=Math.abs(trig.entry-stop),reward=Math.abs(target-trig.entry);
+ var ratio=(reward-spread)/(risk+spread);
+ out.ratio=ratio;out.targetLabel=targetLabel;
+ if(!(ratio>=1.5)){out.why="استنى — الهدف قريب (النسبة الصافية بعد السبريد "
+   +ratio.toFixed(2)+" أقل من 1.5)";
+  out.missing.push("الهدف قريب — نسبة صافية 1.5 على الأقل بعد السبريد");return out;}
+ if(input.cooldown){out.why="استنى — تبريد 15 دقيقة بين إشارات السكالبينغ";
+  out.missing.push("انتهاء تبريد 15 دقيقة");return out;}
+ out.entry=trig.entry;out.stop=stop;out.target=target;
+ out.invalidation=trig.extreme;
+ out.decision=dir>0?"scalp-buy":"scalp-sell";
+ out.why="اكتمل سكالبينغ "+trig.tf+" ("+trig.pattern+") عند "
+  +trig.level.label+" — تجربة بسجل منفصل، لا تغيّر الخطة الأصلية أو الوضع السريع";
+ return out;
+}
+function scalpLogStats(log){return fastLogStats(log);}
+function scalpLossBlock(log,now){
+ var resolved=(log||[]).map(normalizeLogEntry).filter(function(e){
+  return e&&(e.status==="target"||e.status==="stop");})
+  .sort(function(a,b){return new Date(b.resolvedAt||b.time)-new Date(a.resolvedAt||a.time);});
+ if(resolved.length<2||resolved[0].status!=="stop"||resolved[1].status!=="stop")
+  return false;
+ function day(x){try{return new Intl.DateTimeFormat("en-CA",
+  {timeZone:"Asia/Damascus",year:"numeric",month:"2-digit",day:"2-digit"})
+  .format(new Date(x));}catch(e){return String(x).slice(0,10);}}
+ return day(resolved[0].resolvedAt||resolved[0].time)===day(now||Date.now());
+}
+function updateScalpOutcomeLog(log,ctx){
+ ctx=ctx||{};
+ var now=ctx.now||Date.now(),price=ctx.price,res=ctx.res||{};
+ var out=mergeLogs(log||[],[]),changed=false;
+ var stale=ctx.dataAgeSeconds!=null&&ctx.dataAgeSeconds>180;
+ out.forEach(function(e){
+  if(e.status!=="open")return;
+  var expired=e.expiresAt&&now>=new Date(e.expiresAt).getTime();
+  if(!ctx.closed&&!stale&&price!=null&&e.entry!=null){
+   var dir=e.dir==="buy"?1:-1,fav=dir*(price-e.entry),adv=-fav;
+   if(fav>e.maxFav){e.maxFav=fav;changed=true;}
+   if(adv>e.maxAdv){e.maxAdv=adv;changed=true;}
+   if(e.target!=null&&dir*(price-e.target)>=0){
+    e.status="target";e.resolvedAt=new Date(now).toISOString();
+    e.maxFav=Math.max(e.maxFav,Math.abs(e.target-e.entry));changed=true;return;}
+   if(e.stop!=null&&dir*(price-e.stop)<=0){
+    e.status="stop";e.resolvedAt=new Date(now).toISOString();
+    e.maxAdv=Math.max(e.maxAdv,Math.abs(e.entry-e.stop));changed=true;return;}
+  }
+  if(expired||(ctx.closed&&ctx.expireOnClosed)){
+   e.status="ended";e.resolvedAt=new Date(now).toISOString();changed=true;}
+ });
+ var full=(res.decision==="scalp-buy"||res.decision==="scalp-sell")
+  &&!ctx.closed&&!stale;
+ if(full){
+  var fdir=res.decision==="scalp-buy"?"buy":"sell";
+  var tf=res.trigger?res.trigger.tf:"";
+  var key="scalp-"+fdir+"-"+tf+"-"+(res.candleTime||"");
+  if(!out.some(function(e){return e.key===key;})){
+   out.unshift({key:key,type:"scalp-signal",status:"open",
+    time:new Date(now).toISOString(),candleTime:res.candleTime||null,
+    expiresAt:ctx.expiresAt||null,dir:fdir,score:res.score,
+    entry:res.entry,stop:res.stop,target:res.target,ratio:res.ratio,
+    location:res.location?res.location.label:null,
+    trigger:res.trigger?(res.trigger.tf+" "+res.trigger.pattern):null,
     maxFav:0,maxAdv:0});
    changed=true;
   }
@@ -1019,7 +1273,7 @@ function updateOutcomeLog(log,ctx){
 if(typeof module!=="undefined"&&module.exports){
  module.exports={ema:ema,atr:atr,camarilla:camarilla,lastClosedDay:lastClosedDay,fibonacciH1:fibonacciH1,vwapCalc:vwapCalc,volumeProfile:volumeProfile,
   cvdCalc:cvdCalc,biasOf:biasOf,findTrigger:findTrigger,evaluate:evaluate,
-  lastClosedBar:lastClosedBar,evaluateFast:evaluateFast,
+  lastClosedBar:lastClosedBar,evaluateFast:evaluateFast,scalpDirection:scalpDirection,findScalpTrigger:findScalpTrigger,evaluateScalp:evaluateScalp,scalpLogStats:scalpLogStats,scalpLossBlock:scalpLossBlock,updateScalpOutcomeLog:updateScalpOutcomeLog,
   fastLogStats:fastLogStats,updateFastOutcomeLog:updateFastOutcomeLog,
   zonesFromBars:zonesFromBars,findZones:findZones,zoneAlert:zoneAlert,zoneDistance:zoneDistance,
   buildConfluence:buildConfluence,confluenceAlert:confluenceAlert,
@@ -1030,7 +1284,7 @@ if(typeof module!=="undefined"&&module.exports){
 /* ===== الواجهة والجلب ===== */
 if(typeof document!=="undefined"){
 var API="https://biquote.io/api";
-var state={quote:null,m5:[],m15:[],h1:[],h4:[],d1:[],dxy:null,dxyBars:[],news:[],err:""};
+var state={quote:null,m1:[],m5:[],m15:[],h1:[],h4:[],d1:[],dxy:null,dxyBars:[],news:[],err:""};
 function $(id){return document.getElementById(id);}
 function fmt(x,d){return x==null||isNaN(x)?"—":Number(x).toFixed(d==null?2:d);}
 function syriaParts(date){var p=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Damascus",
@@ -1045,11 +1299,13 @@ function saveJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}
 var walls=loadJSON("goldWalls",{basis:0,dataDate:"",strongOi:1000,calls:[{},{},{}],puts:[{},{},{}]});
 var log=loadJSON("goldLog",[]);
 var fastLog=loadJSON("goldFastLog",[]);
+var scalpLog=loadJSON("goldScalpLog",[]);
 $("kill").checked=!!loadJSON("goldKill",false);
 $("kill").addEventListener("change",function(){saveJSON("goldKill",$("kill").checked);render();});
-var LOG_KEY="goldLog",FAST_LOG_KEY="goldFastLog",IS_BTC=false;
+var LOG_KEY="goldLog",FAST_LOG_KEY="goldFastLog",SCALP_LOG_KEY="goldScalpLog",IS_BTC=false;
 log=mergeLogs(log,[]);
 fastLog=mergeLogs(fastLog,[]);
+scalpLog=mergeLogs(scalpLog,[]);
 function syncDetails(){var open=false;try{open=sessionStorage.getItem("detailsOpen")==="1";}catch(e){}
  $("details").hidden=!open;$("detailsToggle").textContent=open?"إخفاء التفاصيل":"التفاصيل";}
 $("detailsToggle").addEventListener("click",function(){
@@ -1110,7 +1366,7 @@ $("saveWalls").addEventListener("click",function(){
  saveJSON("goldWalls",walls);render();
 });
 $("exportBtn").addEventListener("click",function(){
- var blob=new Blob([JSON.stringify({walls:walls,log:log,fastLog:fastLog},null,2)],{type:"application/json"});
+ var blob=new Blob([JSON.stringify({walls:walls,log:log,fastLog:fastLog,scalpLog:scalpLog},null,2)],{type:"application/json"});
  var a=document.createElement("a");a.href=URL.createObjectURL(blob);
  a.download="gold-signal-backup.json";a.click();});
 $("importFile").addEventListener("change",function(ev){
@@ -1121,6 +1377,8 @@ $("importFile").addEventListener("change",function(ev){
   /* ملف جدران قديم بلا سجل سريع لا يمسح السجل السريع ولا الأصلي */
   var importedFast=d.fastLog||d.goldFastLog;
   if(importedFast){fastLog=mergeLogs(fastLog,importedFast);saveJSON("goldFastLog",fastLog);}
+  var importedScalp=d.scalpLog||d.goldScalpLog;
+  if(importedScalp){scalpLog=mergeLogs(scalpLog,importedScalp);saveJSON("goldScalpLog",scalpLog);}
   render();}catch(e){alert("ملف غير صالح");}};
  r.readAsText(f);});
 function wallLevels(){var out=[];
@@ -1180,7 +1438,7 @@ function connectFeed(){
   setTimeout(connectFeed,wait);});
 }
 function refreshBars(){
- var jobs=[["m5","XAUUSD","5m",288],["m15","XAUUSD","15m",192],["h1","XAUUSD","1h",168],
+ var jobs=[["m1","XAUUSD","1m",240],["m5","XAUUSD","5m",288],["m15","XAUUSD","15m",192],["h1","XAUUSD","1h",168],
            ["h4","XAUUSD","4h",180],["d1","XAUUSD","1d",10],["dxyBars","DXY","15m",32]];
  return Promise.all(jobs.map(function(j){
   return fetchJSON(API+"/"+j[1]+"/ohlc?interval="+j[2]+"&limit="+j[3])
@@ -1360,6 +1618,139 @@ function render(fromTick){
   +Math.min(fastStats.total,20)+" من 20 — هدف "+fastStats.target
   +"، ستوب "+fastStats.stop+"، منتهية "+fastStats.ended
   +(fastStats.open?"، مفتوحة "+fastStats.open:"")+".</div></div>";
+
+ /* السكالبينغ: بطاقة ثالثة مستقلة، لا تسجيل من tick وحده */
+ var atrM5=atr(state.m5,14)||atrV;
+ var m5Closes=state.m5.filter(function(b){return !b.isOpen;})
+  .map(function(b){return b.close;});
+ var ema50M5=m5Closes.length>=50?ema(m5Closes,50):null;
+ var ema100M5=m5Closes.length>=100?ema(m5Closes,100):null;
+ var wallAgeDays=walls.dataDate
+  ?Math.floor((Date.now()-new Date(walls.dataDate+"T12:00:00Z").getTime())/86400000):null;
+ var wallsAbsent=!wl.length;
+ var wallsStale=!wallsAbsent&&(!walls.dataDate||wallAgeDays>4);
+ var wallNote=wallsAbsent
+  ?"جدران OI/OI Change غائبة — استورد ملف CME/Barchart؛ غيابها لا يمنع كل إشارة."
+  :("جدران OI/OI Change من آخر ملف مستورد، تاريخ البيانات "+(walls.dataDate||"غير مدخل")
+   +"، فرق الأساس "+fmt(walls.basis||0)
+   +(wallsStale?" — قديمة/غير مؤرخة، لا تؤهل وحدها كمكان ولا تقصّر الهدف."
+     :" — حديثة ضمن 4 أيام.")
+   +" لا تحديث حي لجداول Barchart/CME في النسخة المستقلة.");
+ var scalpRaw=[];
+ zonesRes.zones.forEach(function(z){
+  if(price!=null&&z.distance>Math.max(40,6*(atrM5||0)))return;
+  scalpRaw.push({label:z.kind+(z.approx?" تقريبية":"")+" "+z.tf,
+   bottom:z.bottom,top:z.top,family:"price",weight:z.tf==="H4"?2.5:z.tf==="H1"?2:1});});
+ if(vp)scalpRaw.push({label:"POC تقريبي",price:vp.poc,family:"price",weight:1.5});
+ [["R4",cam.R4],["R3",cam.R3],["R2",cam.R2],["R1",cam.R1],
+  ["S1",cam.S1],["S2",cam.S2],["S3",cam.S3],["S4",cam.S4]].forEach(function(x){
+  if(x[1]!=null)scalpRaw.push({label:"كاماريلا "+x[0]
+   +(camDate?" (شمعة "+camDate+")":""),price:x[1],family:"price",
+   weight:x[0]==="R3"||x[0]==="S3"?2:1.25});});
+ if(fib)[["38.2",fib.f382],["50",fib.f50],["61.8",fib.f618]].forEach(function(x){
+  scalpRaw.push({label:"فيبوناتشي "+x[0]+" H1",price:x[1],family:"price",
+   weight:x[0]==="61.8"?2:1.25});});
+ if(asiaHigh!=null)scalpRaw.push({label:"قمة آسيا",price:asiaHigh,family:"price",weight:1.5});
+ if(asiaLow!=null)scalpRaw.push({label:"قاع آسيا",price:asiaLow,family:"price",weight:1.5});
+ if(prevDay){scalpRaw.push({label:"قمة اليوم السابق",price:prevDay.high,family:"price",weight:1.5});
+  scalpRaw.push({label:"قاع اليوم السابق",price:prevDay.low,family:"price",weight:1.5});}
+ wl.forEach(function(w){
+  scalpRaw.push({label:"جدار "+(w.side==="call"?"Call مقاومة":"Put دعم")
+   +(w.oi?" OI "+fmt(w.oi,0):"")
+   +(w.oiChange!=null?"، OI Change "+fmt(w.oiChange,0):"")
+   +(w.expiry?"، "+w.expiry:""),
+   price:w.level,family:"options",weight:w.oi>=strong?3:2,
+   strongWall:w.oi>=strong,wallFresh:!wallsStale,
+   oi:w.oi,oiChange:w.oiChange,expiry:w.expiry});});
+ /* دمج المتقارب: كل المشتق من السعر عائلة واحدة، والخيارات عائلة ثانية */
+ var scalpTol=Math.max(1.5,0.20*(atrM5||0));
+ var scalpLevels=[];
+ normalizeScalpLevels(scalpRaw).sort(function(a,b){
+  return ((a.bottom+a.top)/2)-((b.bottom+b.top)/2);}).forEach(function(l){
+  var c=scalpLevels.length?scalpLevels[scalpLevels.length-1]:null;
+  var gap=c?Math.max(0,l.bottom-c.top):Infinity;
+  var onlyStaleWall=l.families.length===1&&l.families[0]==="options"&&!l.wallFresh;
+  if(c&&gap<=scalpTol&&!onlyStaleWall){
+   c.bottom=Math.min(c.bottom,l.bottom);c.top=Math.max(c.top,l.top);
+   l.factors.forEach(function(f){if(c.factors.indexOf(f)<0)c.factors.push(f);});
+   l.families.forEach(function(f){if(c.families.indexOf(f)<0)c.families.push(f);});
+   c.weight+=l.weight;c.strongWall=c.strongWall||l.strongWall;
+   c.wallFresh=c.wallFresh||l.wallFresh;
+   c.label=c.factors.join(" + ");
+  }else if(!onlyStaleWall){
+   scalpLevels.push(l);
+  }
+ });
+ var scalpTargets=[];
+ scalpLevels.forEach(function(l){
+  scalpTargets.push({price:l.bottom,label:l.label,strongWall:l.strongWall,wallFresh:l.wallFresh});
+  scalpTargets.push({price:l.top,label:l.label,strongWall:l.strongWall,wallFresh:l.wallFresh});});
+ if(vw){scalpTargets.push({price:vw.upper,label:"حد VWAP العلوي"});
+  scalpTargets.push({price:vw.lower,label:"حد VWAP السفلي"});}
+ if(vp){scalpTargets.push({price:vp.vah,label:"VAH تقريبي"});
+  scalpTargets.push({price:vp.val,label:"VAL تقريبي"});}
+ var strongFreshWallBetween=function(dir,entry,target){
+  if(wallsStale||wallsAbsent)return null;
+  return strongWallBetween(dir,entry,target);};
+ var lastScalpSig=scalpLog.length?scalpLog[0]:null;
+ var scalpCooldown=!!(lastScalpSig
+  &&(Date.now()-new Date(lastScalpSig.time).getTime())<15*60000);
+ var scalpRes=evaluateScalp({price:price,atr:atrM5,spread:q?q.spread:null,
+  closed:closed,dataAgeSeconds:fastAgeSec,kill:$("kill").checked,
+  newsBlock:newsBlock,inKillzone:inK,cooldown:scalpCooldown,
+  lossBlock:scalpLossBlock(scalpLog,Date.now()),
+  m1:state.m1,m5:state.m5,ema50:ema50M5,ema100:ema100M5,
+  vwap:vw?vw.vwap:null,cvdSlope:cvd.slope,
+  locationLevels:scalpLevels,targetLevels:scalpTargets,
+  strongWallBetween:strongFreshWallBetween,
+  wallsAbsent:wallsAbsent,wallsStale:wallsStale});
+ var scalpExpiry=new Date(Math.min(Date.now()+4*3600000,
+  new Date(outcomeExpiry(Date.now())).getTime())).toISOString();
+ var updScalp=fromTick?{changed:false}:updateScalpOutcomeLog(scalpLog,
+  {now:Date.now(),price:price,closed:closed,dataAgeSeconds:fastAgeSec,
+   res:scalpRes,expiresAt:scalpExpiry,expireOnClosed:true});
+ if(updScalp.changed){scalpLog=updScalp.log;saveJSON(SCALP_LOG_KEY,scalpLog);}
+ var scalpStats=scalpLogStats(scalpLog);
+ var scalpWord=scalpRes.decision==="scalp-buy"?"شراء سكالبينغ"
+  :scalpRes.decision==="scalp-sell"?"بيع سكالبينغ"
+  :scalpRes.decision==="closed"?"مغلق"
+  :scalpRes.decision==="cancelled"?"ملغي":"استنى";
+ var scalpCls=scalpRes.decision==="scalp-buy"?"fast-buy"
+  :scalpRes.decision==="scalp-sell"?"fast-sell"
+  :(scalpRes.decision==="closed"||scalpRes.decision==="cancelled")?"fast-grey":"fast-wait";
+ var scalpSignal=scalpRes.decision==="scalp-buy"||scalpRes.decision==="scalp-sell";
+ var scalpLoc=scalpRes.location;
+ var familyTxt=scalpLoc?scalpLoc.families.map(function(f){
+  return f==="options"?"جدار خيارات":"عوامل سعرية (عائلة واحدة)";}).join(" + "):"";
+ $("scalpMode").innerHTML="<div class='fast scalp "+scalpCls+"'>"
+  +"<h2>وضع السكالبينغ — تجربة بسجل منفصل</h2>"
+  +"<div class='fword'>"+scalpWord+"</div>"
+  +"<div>"+scalpRes.why+"</div>"
+  +(scalpRes.conds.length?scalpRes.conds.map(function(c){
+    return "<div class='cond'><span>"+c.name+"</span><span class='"
+     +(c.ok?"yes":"no")+"'>"+(c.ok?"نعم":"لا")+"</span></div>";}).join(""):"")
+  +(!scalpSignal&&scalpRes.missing.length
+    ?"<div>الناقص: "+scalpRes.missing.join("، ")+"</div>":"")
+  +(scalpLoc?"<div>المكان الأقرب: "+scalpLoc.label+" "
+    +fmt(scalpLoc.bottom)+"–"+fmt(scalpLoc.top)
+    +"<br>عائلات العوامل: "+familyTxt+"</div>":"")
+  +(scalpSignal?"<div class='grid' style='margin-top:8px'>"
+    +[["الدخول",fmt(scalpRes.entry)],["الستوب",fmt(scalpRes.stop)],
+      ["الهدف الأول",fmt(scalpRes.target)],
+      ["النسبة الصافية بعد السبريد",fmt(scalpRes.ratio)]].map(function(x){
+      return "<div class='kv'><div class='k'>"+x[0]+"</div><div class='v'>"
+       +x[1]+"</div></div>";}).join("")+"</div>"
+    +"<div>حاجز الهدف: "+(scalpRes.targetLabel||"—")+"</div>":"")
+  +"<div class='small'>EMA50/EMA100 M5: "+fmt(ema50M5)+" / "+fmt(ema100M5)
+  +" | كاماريلا من شمعة يومية مغلقة: "+(camDate||"غير متاحة")
+  +" | فيبوناتشي H1: "+(fib?fmt(fib.f382)+" / "+fmt(fib.f50)+" / "+fmt(fib.f618)
+    :"غير واضح حاليًا")
+  +"<br>"+wallNote
+  +"<br>POC وCVD تقريبيان من Tick Volume. قرار مستقل، لا يغيّر الخطة الأصلية "
+  +"4/5 أو الوضع السريع. سجل سكالبينغ منفصل: "
+  +Math.min(scalpStats.total,20)+" من 20 — هدف "+scalpStats.target
+  +"، ستوب "+scalpStats.stop+"، منتهية "+scalpStats.ended
+  +(scalpStats.open?"، مفتوحة "+scalpStats.open:"")+".</div></div>";
  /* مجموعتا رأي مختلفتان تحت القرار الكبير، للمراقبة فقط */
  var opinions=opinionCards({bias:bias,price:price,vwap:vw?vw.vwap:null,
   poc:vp?vp.poc:null,vah:vp?vp.vah:null,val:vp?vp.val:null,
@@ -1567,6 +1958,21 @@ function render(fromTick){
    +" — <b>"+(statusTxt[x.status]||x.status)+"</b>"
    +"<br>أقصى حركة لصالحها "+fmt(x.maxFav||0)+" وضدها "+fmt(x.maxAdv||0)+"</div>";}).join("")
   :"<div class='small'>لا إشارات سريعة مسجلة بعد.</div>";
+ $("scalpLogStats").innerHTML="<b>"+Math.min(scalpStats.total,20)+" من 20 إشارة سكالبينغ</b>"
+  +" — وصلت الهدف: "+scalpStats.target+"، ضربت الستوب: "+scalpStats.stop
+  +"، انتهت بلا نتيجة: "+scalpStats.ended
+  +(scalpStats.open?"، مفتوحة: "+scalpStats.open:"")
+  +"<br>نسبة الوصول للهدف من المحسومة: "
+  +(scalpStats.targetRate==null?"لا محسومة بعد":scalpStats.targetRate+"%")
+  +" — سجل منفصل تمامًا عن الخطة الأصلية والوضع السريع.";
+ $("scalpLog").innerHTML=scalpLog.length?scalpLog.map(function(x){
+  return "<div>"+syriaTime(x.time)+" — سكالبينغ "+(x.dir==="buy"?"شراء":"بيع")
+   +(x.trigger?" ("+x.trigger+")":"")
+   +"، دخول "+fmt(x.entry)+"، ستوب "+fmt(x.stop)+"، هدف "+fmt(x.target)
+   +" — <b>"+(statusTxt[x.status]||x.status)+"</b>"
+   +(x.location?"<br>المكان: "+x.location:"")
+   +"<br>أقصى حركة لصالحها "+fmt(x.maxFav||0)+" وضدها "+fmt(x.maxAdv||0)+"</div>";}).join("")
+  :"<div class='small'>لا إشارات سكالبينغ مسجلة بعد.</div>";
 }
 function cycle(){refreshQuote().then(render);}
 function cycleBars(){refreshBars().then(render);}
