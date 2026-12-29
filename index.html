@@ -78,7 +78,7 @@ h2{font-size:17px;margin:0 0 10px}
 </head>
 <body>
 <h1>برنامج إشارة الذهب</h1>
-<div class="sub">نسخة مستقلة احتياطية — تعمل من متصفح الموبايل بلا Muse. تنبيه وعرض فقط، لا تنفيذ صفقات. نسخة السكالبينغ 2026-12-30.</div>
+<div class="sub">نسخة مستقلة احتياطية — تعمل من متصفح الموبايل بلا Muse. تنبيه وعرض فقط، لا تنفيذ صفقات. نسخة السكالبينغ 2026-12-30 — جدران خيارات مدمجة، بيانات 2026-12-28 (ليست لحظية).</div>
 
 <div class="card">
   <div class="statusline"><b id="price">—</b> | <span id="meta">جارٍ الجلب…</span><br><span id="decision">جارٍ الجلب…</span></div>
@@ -111,7 +111,7 @@ h2{font-size:17px;margin:0 0 10px}
 </div>
 
 <div class="card"><h2>جدران الخيارات اليومية</h2>
-<div class="small">تأتي من ملف CME اليومي: نزّل ملف الجدران من الرسالة اليومية واستورده من «اختيار ملف» أسفل هذه البطاقة، بلا كتابة أرقام. النموذج اليدوي احتياط فقط. المستوى إما مكافئ للفوري جاهزًا (اترك فرق الأساس صفرًا) أو Strike آجل كما هو مع فرق الأساس = الفوري − الآجل. تُحفظ على هذا الجهاز فقط.</div>
+<div class="small">الجدران الحالية مدمجة في الصفحة وتظهر معبأة تلقائيًا، بياناتها 2026-12-28 وليست لحظية؛ لا حاجة لاستيراد ملف أو كتابة أرقام. الاستيراد من «اختيار ملف» والنموذج اليدوي احتياط فقط، وإذا كانت عندك جدران أحدث محفوظة على الجهاز تبقى كما هي ولا تُستبدل بالمدمجة. المستوى إما مكافئ للفوري جاهزًا (اترك فرق الأساس صفرًا) أو Strike آجل كما هو مع فرق الأساس = الفوري − الآجل. تُحفظ على هذا الجهاز فقط.</div>
 <label>فرق الأساس (فوري − آجل)</label><input id="basis" type="number" step="0.01" value="0">
 <label>تاريخ بيانات الجدران</label><input id="dataDate" type="date">
 <label>OI الذي يُعد عنده الجدار قويًا</label><input id="strongOi" type="number" value="1000">
@@ -139,8 +139,7 @@ h2{font-size:17px;margin:0 0 10px}
 الانحياز EMA بسيط لا قراءة بنية كاملة. GLD وGDX غير متاحين عند مصدر البيانات.
 كاماريلا تُحسب تلقائيًا كل يوم من آخر شمعة يومية مغلقة، وفيبوناتشي H1 تلقائيًا
 من آخر موجة واضحة، وVWAP وPOC/VAH/VAL ومناطق Order Block/FVG تتحدث مع الشموع،
-بلا إدخال يدوي. جدران الخيارات وحدها هنا من ملف CME اليومي للاستيراد؛
-التحديث التلقائي من CME/Barchart يبقى في نسخة Muse.
+بلا إدخال يدوي. جدران الخيارات الحالية مدمجة في الصفحة ببيانات 2026-12-28 وتُحفظ تلقائيًا إذا كانت خانات الجهاز فارغة أو أقدم، دون استبدال جدران أحدث محفوظة؛ الاستيراد احتياط فقط، ولا تحديث حي لجداول CME/Barchart هنا.
 مجموعتان مختلفتان بلا عامل مكرر: «المناطق والمستويات» فيها مناطق Order Block/FVG والالتقاء وكاماريلا وفيبوناتشي وجدران الخيارات، و«القيمة والزخم» فيها VWAP وPOC وVAH/VAL وCVD والانحياز والدولار؛ المجموعتان لا تغيّران قرار الإشارة 4/5، وتعارضهما يعني الانتظار. الإشارة عند إغلاق شمعة إعادة الاختبار،
 وسعر التنفيذ والسبريد على منصتك مسؤوليتك.
 لا لوت ولا نسبة مخاطرة محسوبة هنا.
@@ -168,7 +167,7 @@ Killzone لندن أو نيويورك وتبريد 60 دقيقة بين إشار
 لوت أو مخاطرة. الاتجاه M5 من EMA50/EMA100 وVWAP وميل CVD التقريبي، والمكان
 فقط عند دعم/مقاومة أو POC أو Order Block/FVG أو كاماريلا يومية من آخر شمعة
 يومية مغلقة مع تاريخها أو فيبوناتشي H1 ‏38.2/50/61.8 من آخر موجة واضحة أو
-جدار خيارات OI/OI Change قريب من ملف CME/Barchart المستورد. العوامل المشتقة
+جدار خيارات OI/OI Change قريب من الجدران المدمجة في الصفحة أو ملف CME/Barchart مستورد أحدث. العوامل المشتقة
 من السعر عائلة واحدة في عدّ الالتقاء، وجدار الخيارات عائلة مستقلة. المحفز
 على آخر شمعة M1 أو M5 مغلقة: رفض عند المكان أو كسر وإعادة اختبار مع إزاحة.
 الوقف وراء الإلغاء، والهدف الأول أقرب حاجز قائم مع تقصيره قبل جدار قوي
@@ -177,7 +176,7 @@ Killzone لندن أو نيويورك وتبريد 60 دقيقة بين إشار
 وإيقاف يدوي وحظر خبر قوي ‎-30/+15 وداخل Killzone لندن أو نيويورك وتبريد
 15 دقيقة وإيقاف سكالبينغ بقية اليوم بعد خسارتين متتاليتين. أرقام الدخول
 والوقف والهدف مخفية أثناء «استنى» مع تسمية الناقص. لا تحديث حي لجداول
-Barchart/CME هنا؛ الجدران من آخر ملف مستورد مع تاريخها وOI وOI Change وفرق
+Barchart/CME هنا؛ الجدران مدمجة ببيانات 2026-12-28 أو من ملف مستورد أحدث، مع تاريخها وOI وOI Change وفرق
 الأساس، وإن غابت أو قدمت أكثر من 4 أيام تُوسم ولا تمنع كل إشارة ولا تؤهل
 وحدها كمكان ولا تقصّر الهدف. سجل السكالبينغ بمفتاح goldScalpLog ويشمله
 التصدير والاستيراد، واستيراد الجدران لا يمسح أي سجل.
@@ -1296,7 +1295,22 @@ function syriaDate(iso){if(!iso)return"—";var p=syriaParts(new Date(iso));
  return p.day+"/"+p.month+"/"+p.year;}
 function loadJSON(k,def){try{var v=localStorage.getItem(k);return v?JSON.parse(v):def;}catch(e){return def;}}
 function saveJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
-var walls=loadJSON("goldWalls",{basis:0,dataDate:"",strongOi:1000,calls:[{},{},{}],puts:[{},{},{}]});
+var EMBEDDED_WALLS={source:"embedded",basis:-11.6,dataDate:"2026-12-28",strongOi:1000,
+ calls:[{level:3600,oi:9292,oiChange:70,expiry:"GCG27 مجمعة CME"},
+        {level:3595,oi:2103,oiChange:0,expiry:"GCG27 مجمعة CME"},
+        {level:3625,oi:1659,oiChange:25,expiry:"GCG27 مجمعة CME"}],
+ puts:[{level:3550,oi:7535,oiChange:13,expiry:"GCG27 مجمعة CME"},
+       {level:3500,oi:14052,oiChange:-1056,expiry:"GCG27 مجمعة CME"},
+       {level:3525,oi:1067,oiChange:258,expiry:"GCG27 مجمعة CME"}]};
+function wallsHaveLevels(w){return !!w&&["calls","puts"].some(function(side){
+ return Array.isArray(w[side])&&w[side].some(function(x){return x&&isFinite(parseFloat(x.level));});});}
+function chooseWalls(saved){
+ var savedDate=saved&&/^\d{4}-\d{2}-\d{2}$/.test(saved.dataDate||"")?saved.dataDate:"";
+ if(wallsHaveLevels(saved)&&savedDate>=EMBEDDED_WALLS.dataDate)return saved;
+ var embedded=JSON.parse(JSON.stringify(EMBEDDED_WALLS));
+ saveJSON("goldWalls",embedded);
+ return embedded;}
+var walls=chooseWalls(loadJSON("goldWalls",null));
 var log=loadJSON("goldLog",[]);
 var fastLog=loadJSON("goldFastLog",[]);
 var scalpLog=loadJSON("goldScalpLog",[]);
@@ -1630,8 +1644,8 @@ function render(fromTick){
  var wallsAbsent=!wl.length;
  var wallsStale=!wallsAbsent&&(!walls.dataDate||wallAgeDays>4);
  var wallNote=wallsAbsent
-  ?"جدران OI/OI Change غائبة — استورد ملف CME/Barchart؛ غيابها لا يمنع كل إشارة."
-  :("جدران OI/OI Change من آخر ملف مستورد، تاريخ البيانات "+(walls.dataDate||"غير مدخل")
+  ?"جدران OI/OI Change غائبة؛ غيابها لا يمنع كل إشارة."
+  :("جدران OI/OI Change "+(walls.source==="embedded"?"مدمجة في الصفحة":"محفوظة على الجهاز")+"، تاريخ البيانات "+(walls.dataDate||"غير مدخل")
    +"، فرق الأساس "+fmt(walls.basis||0)
    +(wallsStale?" — قديمة/غير مؤرخة، لا تؤهل وحدها كمكان ولا تقصّر الهدف."
      :" — حديثة ضمن 4 أيام.")
@@ -1920,7 +1934,7 @@ function render(fromTick){
  if(price&&!inserted)html+="<div class='now'><span>السعر الحالي</span><span>"+fmt(price)+"</span></div>";
  $("ladder").innerHTML=html||"<div class='small'>لا مستويات بعد.</div>";
  var warn="";
- if(!wl.length)warn="الجدران فارغة: استورد ملف الجدران من رسالة CME اليومية.";
+ if(!wl.length)warn="الجدران فارغة.";
  else if(!walls.dataDate)warn="تنبيه: تاريخ بيانات الجدران غير مدخل.";
  else{var ageDays=(Date.now()-new Date(walls.dataDate).getTime())/86400000;
   if(ageDays>2)warn="تنبيه: بيانات الجدران قديمة، تاريخها "+walls.dataDate+".";}
