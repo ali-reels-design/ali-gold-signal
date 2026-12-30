@@ -78,7 +78,7 @@ h2{font-size:17px;margin:0 0 10px}
 </head>
 <body>
 <h1>برنامج إشارة الذهب</h1>
-<div class="sub">نسخة مستقلة احتياطية — تعمل من متصفح الموبايل بلا Muse. تنبيه وعرض فقط، لا تنفيذ صفقات. نسخة السكالبينغ 2026-12-30 — جدران خيارات مدمجة، بيانات 2026-12-28 (ليست لحظية).</div>
+<div class="sub">نسخة مستقلة احتياطية — تعمل من متصفح الموبايل بلا Muse. تنبيه وعرض فقط، لا تنفيذ صفقات. نسخة السكالبينغ والماكرو 2026-12-30 — جدران خيارات مدمجة، بيانات 2026-12-28 (ليست لحظية).</div>
 
 <div class="card">
   <div class="statusline"><b id="price">—</b> | <span id="meta">جارٍ الجلب…</span><br><span id="decision">جارٍ الجلب…</span></div>
@@ -180,6 +180,17 @@ Barchart/CME هنا؛ الجدران مدمجة ببيانات 2026-12-28 أو �
 الأساس، وإن غابت أو قدمت أكثر من 4 أيام تُوسم ولا تمنع كل إشارة ولا تؤهل
 وحدها كمكان ولا تقصّر الهدف. سجل السكالبينغ بمفتاح goldScalpLog ويشمله
 التصدير والاستيراد، واستيراد الجدران لا يمسح أي سجل.
+الماكرو تأكيد للسكالبينغ فقط داخل بطاقته، ولا يدخل الخطة الأصلية أو الوضع
+السريع ولا يغيّر شروط دخول السكالبينغ ولا يمنع إشارة مكتملة عند التعارض.
+النقاط من 3: US10Y وUS2Y وDXY بالعلاقة العكسية، فالطالع خلال آخر ساعة
+يصوّت بيعًا والنازل شراءً. عتبة العوائد أكبر من 0.01 نقطة مئوية، وعتبة
+DXY أكبر من 0.03 نقطة؛ ما دون العتبة متعادل. DXY من biquote، وعمره
+المقبول للتصويت 180 ثانية كحد أقصى. US10Y وUS2Y غير موجودين في biquote،
+فتُحاول الصفحة جلبهما من CNBC/Tradeweb كبديل قد يكون متأخرًا؛ عمر العائد
+المقبول للتصويت 30 دقيقة كحد أقصى، وتغيّر آخر ساعة يُحسب من عينات محفوظة
+على الجهاز كل دقيقة تقريبًا، فقبل اكتمال عينة قبل 45–75 دقيقة يظهر العائد
+بلا تصويت. أي مؤشر غائب أو قديم أو بلا تغيّر ساعة يُوسم غير متاح/قديم
+ولا يصوّت ولا تُخترع قيمته. تُحفظ حالة الماكرو مع إشارة السكالبينغ في سجلها.
 </div>
 
 </div>
@@ -524,6 +535,55 @@ function scalpDirection(input){
  return{dir:dir,score:score,emaDir:emaDir,vwapDir:vwapDir,cvdDir:cvdDir,
   ema50:e50,ema100:e100,ok:!!dir&&emaDir===dir&&score>=2};
 }
+/* ===== الماكرو: تأكيد عرض للسكالبينغ فقط، لا شرط دخول ولا منع عند التعارض =====
+   US10Y وUS2Y وDXY بالعلاقة العكسية مع الذهب: الطالع خلال آخر ساعة يصوّت
+   بيعًا والنازل شراءً. العتبات: العوائد >0.01 نقطة مئوية، وDXY >0.03 نقطة؛
+   عند العتبة أو دونها التصويت متعادل. الغائب/القديم/بلا تغيّر ساعة لا يصوّت.
+   DXY من biquote بعمر تصويت أقصى 180 ثانية. العوائد ليست في biquote؛
+   البديل CNBC/Tradeweb قد يتأخر، فعمر تصويتها الأقصى 30 دقيقة وتغيّرها
+   من عينات الجهاز قبل 45–75 دقيقة. المقام دائمًا 3 حتى مع غياب مؤشر. */
+var MACRO_DEFS=[
+ {symbol:"US10Y",label:"عائد 10 سنين US10Y",unit:"%",threshold:0.01,maxAgeSeconds:1800,source:"CNBC/Tradeweb"},
+ {symbol:"US2Y",label:"عائد سنتين US2Y",unit:"%",threshold:0.01,maxAgeSeconds:1800,source:"CNBC/Tradeweb"},
+ {symbol:"DXY",label:"مؤشر الدولار DXY",unit:"",threshold:0.03,maxAgeSeconds:180,source:"biquote"}];
+function evaluateMacro(items,dir){
+ var bySymbol={};
+ (items||[]).forEach(function(x){if(x&&x.symbol)bySymbol[x.symbol]=x;});
+ var outItems=MACRO_DEFS.map(function(def){
+  var x=bySymbol[def.symbol]||{};
+  var value=x.value!=null&&isFinite(x.value)?Number(x.value):null;
+  var change=x.change!=null&&isFinite(x.change)?Number(x.change):null;
+  var age=x.ageSeconds!=null&&isFinite(x.ageSeconds)?Math.max(0,Number(x.ageSeconds)):null;
+  var status,vote=0;
+  if(value==null){status="unavailable";}
+  else if(age==null||age>def.maxAgeSeconds||x.stale){status="stale";}
+  else if(change==null){status="unavailable";}
+  else if(change>def.threshold){status="sell";vote=-1;}
+  else if(change<-def.threshold){status="buy";vote=1;}
+  else{status="neutral";}
+  return{symbol:def.symbol,label:def.label,unit:def.unit,source:x.source||def.source,
+   value:value,change:change,ageSeconds:age,threshold:def.threshold,
+   maxAgeSeconds:def.maxAgeSeconds,status:status,vote:vote,
+   note:x.note||null};
+ });
+ var buyVotes=outItems.filter(function(x){return x.vote>0;}).length;
+ var sellVotes=outItems.filter(function(x){return x.vote<0;}).length;
+ var available=outItems.filter(function(x){
+  return x.status==="buy"||x.status==="sell"||x.status==="neutral";}).length;
+ var majority=buyVotes>sellVotes?1:sellVotes>buyVotes?-1:0;
+ var score=majority>0?buyVotes:majority<0?sellVotes:0;
+ var relation=!available?"unavailable":!majority?"neutral"
+  :!dir?"majority":majority===dir?"with":"against";
+ var summary;
+ if(!available)summary="الماكرو غير متاح 0/3 — لا تصويت";
+ else if(!majority)summary="الماكرو متعادل — شراء "+buyVotes+"/3، بيع "+sellVotes+"/3";
+ else if(dir&&majority!==dir)summary="الماكرو ضد اتجاه السكالبينغ — مع "
+  +(majority>0?"الشراء":"البيع")+" "+score+"/3";
+ else summary="الماكرو مع "+(majority>0?"الشراء":"البيع")+" "+score+"/3";
+ return{items:outItems,buyVotes:buyVotes,sellVotes:sellVotes,available:available,
+  majority:majority,score:score,total:3,relation:relation,summary:summary,
+  confirmationOnly:true};
+}
 function scalpLevelDistance(level,price){
  if(price>=level.bottom&&price<=level.top)return 0;
  return price<level.bottom?level.bottom-price:price-level.top;
@@ -593,7 +653,8 @@ function evaluateScalp(input){
  var direction=scalpDirection(input),dir=direction.dir;
  var out={decision:"wait",why:"",dir:dir,score:direction.score,conds:[],
   missing:[],candleTime:null,location:null,trigger:null,
-  wallsAbsent:!!input.wallsAbsent,wallsStale:!!input.wallsStale};
+  wallsAbsent:!!input.wallsAbsent,wallsStale:!!input.wallsStale,
+  macro:evaluateMacro(input.macro,dir)};
  var stale=input.dataAgeSeconds!=null&&input.dataAgeSeconds>180;
  var trig=dir?(findScalpTrigger(input.m1,"M1",dir,atrV,levels)
   ||findScalpTrigger(input.m5,"M5",dir,atrV,levels)):null;
@@ -714,6 +775,7 @@ function updateScalpOutcomeLog(log,ctx){
     entry:res.entry,stop:res.stop,target:res.target,ratio:res.ratio,
     location:res.location?res.location.label:null,
     trigger:res.trigger?(res.trigger.tf+" "+res.trigger.pattern):null,
+    macro:res.macro||ctx.macro||null,
     maxFav:0,maxAdv:0});
    changed=true;
   }
@@ -1272,7 +1334,7 @@ function updateOutcomeLog(log,ctx){
 if(typeof module!=="undefined"&&module.exports){
  module.exports={ema:ema,atr:atr,camarilla:camarilla,lastClosedDay:lastClosedDay,fibonacciH1:fibonacciH1,vwapCalc:vwapCalc,volumeProfile:volumeProfile,
   cvdCalc:cvdCalc,biasOf:biasOf,findTrigger:findTrigger,evaluate:evaluate,
-  lastClosedBar:lastClosedBar,evaluateFast:evaluateFast,scalpDirection:scalpDirection,findScalpTrigger:findScalpTrigger,evaluateScalp:evaluateScalp,scalpLogStats:scalpLogStats,scalpLossBlock:scalpLossBlock,updateScalpOutcomeLog:updateScalpOutcomeLog,
+  lastClosedBar:lastClosedBar,evaluateFast:evaluateFast,scalpDirection:scalpDirection,evaluateMacro:evaluateMacro,findScalpTrigger:findScalpTrigger,evaluateScalp:evaluateScalp,scalpLogStats:scalpLogStats,scalpLossBlock:scalpLossBlock,updateScalpOutcomeLog:updateScalpOutcomeLog,
   fastLogStats:fastLogStats,updateFastOutcomeLog:updateFastOutcomeLog,
   zonesFromBars:zonesFromBars,findZones:findZones,zoneAlert:zoneAlert,zoneDistance:zoneDistance,
   buildConfluence:buildConfluence,confluenceAlert:confluenceAlert,
@@ -1283,7 +1345,7 @@ if(typeof module!=="undefined"&&module.exports){
 /* ===== الواجهة والجلب ===== */
 if(typeof document!=="undefined"){
 var API="https://biquote.io/api";
-var state={quote:null,m1:[],m5:[],m15:[],h1:[],h4:[],d1:[],dxy:null,dxyBars:[],news:[],err:""};
+var state={quote:null,m1:[],m5:[],m15:[],h1:[],h4:[],d1:[],dxy:null,dxyBars:[],yields:{},news:[],err:""};
 function $(id){return document.getElementById(id);}
 function fmt(x,d){return x==null||isNaN(x)?"—":Number(x).toFixed(d==null?2:d);}
 function syriaParts(date){var p=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Damascus",
@@ -1450,6 +1512,61 @@ function connectFeed(){
   feedLive=false;render(true);
   var wait=Math.min(30000,2000*Math.pow(2,feedRetry++));
   setTimeout(connectFeed,wait);});
+}
+/* عوائد US10Y/US2Y ليست في biquote. البديل CNBC/Tradeweb عبر JSONP حتى
+   يعمل من متصفح الصفحة بلا مفتاح؛ قد يتأخر، وعمره يظهر ولا يصوّت بعد
+   30 دقيقة. تغيّر آخر ساعة من عينات محفوظة على الجهاز، لا من تغيّر اليوم. */
+function parseCnbcNumber(v){
+ if(v==null)return null;
+ var n=parseFloat(String(v).replace(/[% ,]/g,""));
+ return isFinite(n)?n:null;
+}
+function refreshYields(){
+ return new Promise(function(resolve){
+  var cb="goldMacroCnbc"+Date.now()+Math.floor(Math.random()*1000000);
+  var script=document.createElement("script"),done=false;
+  var timer=setTimeout(function(){finish(null);},8000);
+  function finish(data){
+   if(done)return;done=true;clearTimeout(timer);
+   try{delete window[cb];}catch(e){window[cb]=undefined;}
+   if(script.parentNode)script.parentNode.removeChild(script);
+   if(data){
+    var quotes=data.FormattedQuoteResult&&data.FormattedQuoteResult.FormattedQuote;
+    if(quotes&&!Array.isArray(quotes))quotes=[quotes];
+    var samples=loadJSON("goldMacroYieldSamples",{});
+    var now=Date.now();
+    (quotes||[]).forEach(function(q){
+     if(!q||(q.symbol!=="US10Y"&&q.symbol!=="US2Y"))return;
+     var value=parseCnbcNumber(q.last);
+     if(value==null)return;
+     var quoteMs=q.last_time?new Date(q.last_time).getTime():NaN;
+     if(!isFinite(quoteMs))quoteMs=now;
+     var arr=Array.isArray(samples[q.symbol])?samples[q.symbol]:[];
+     arr=arr.filter(function(s){return s&&isFinite(s.t)&&isFinite(s.v)
+      &&quoteMs-s.t<=90*60000&&s.t<=quoteMs+60000;});
+     if(!arr.length||Math.abs(quoteMs-arr[arr.length-1].t)>=50000)
+      arr.push({t:quoteMs,v:value});
+     samples[q.symbol]=arr;
+     var baseline=null,best=Infinity;
+     arr.forEach(function(s){
+      var mins=(quoteMs-s.t)/60000;
+      if(mins>=45&&mins<=75&&Math.abs(mins-60)<best){best=Math.abs(mins-60);baseline=s;}
+     });
+     state.yields[q.symbol]={value:value,
+      change:baseline?value-baseline.v:null,
+      quoteTime:quoteMs,fetchedAt:now,source:"CNBC/Tradeweb",
+      note:baseline?null:"بانتظار عينة قبل ساعة على الجهاز"};
+    });
+    saveJSON("goldMacroYieldSamples",samples);
+   }
+   resolve();
+  }
+  window[cb]=function(data){finish(data);};
+  script.onerror=function(){finish(null);};
+  script.src="https://quote.cnbc.com/quote-html-webservice/quote.htm?symbols=US10Y%7CUS2Y"
+   +"&requestMethod=quick&noform=1&exthrs=1&partnerId=2&fund=1&output=jsonp&callback="+cb;
+  document.head.appendChild(script);
+ });
 }
 function refreshBars(){
  var jobs=[["m1","XAUUSD","1m",240],["m5","XAUUSD","5m",288],["m15","XAUUSD","15m",192],["h1","XAUUSD","1h",168],
@@ -1709,7 +1826,20 @@ function render(fromTick){
  var lastScalpSig=scalpLog.length?scalpLog[0]:null;
  var scalpCooldown=!!(lastScalpSig
   &&(Date.now()-new Date(lastScalpSig.time).getTime())<15*60000);
- var scalpRes=evaluateScalp({price:price,atr:atrM5,spread:q?q.spread:null,
+ var dxyAgeSec=state.dxy&&state.dxy.timestamp
+  ?Math.max(0,Math.round((Date.now()-new Date(state.dxy.timestamp))/1000))
+  :(state.dxy?state.dxy.quoteAgeSeconds:null);
+ var macroItems=["US10Y","US2Y"].map(function(sym){
+  var y=state.yields[sym];
+  return{symbol:sym,value:y?y.value:null,change:y?y.change:null,
+   ageSeconds:y&&y.quoteTime?Math.max(0,Math.round((Date.now()-y.quoteTime)/1000)):null,
+   source:"CNBC/Tradeweb",note:y?y.note:"غير متاح من CNBC حاليًا"};
+ });
+ macroItems.push({symbol:"DXY",value:state.dxy?state.dxy.mid:null,
+  change:(!dxyStale&&dxyC.length>4)?dxyChg:null,ageSeconds:dxyAgeSec,
+  stale:dxyStale,source:"biquote",
+  note:dxyStale?"قديم/مغلق":(dxyC.length>4?null:"شموع DXY غير كافية بعد")});
+ var scalpRes=evaluateScalp({price:price,atr:atrM5,spread:q?q.spread:null,macro:macroItems,
   closed:closed,dataAgeSeconds:fastAgeSec,kill:$("kill").checked,
   newsBlock:newsBlock,inKillzone:inK,cooldown:scalpCooldown,
   lossBlock:scalpLossBlock(scalpLog,Date.now()),
@@ -1736,6 +1866,26 @@ function render(fromTick){
  var scalpLoc=scalpRes.location;
  var familyTxt=scalpLoc?scalpLoc.families.map(function(f){
   return f==="options"?"جدار خيارات":"عوامل سعرية (عائلة واحدة)";}).join(" + "):"";
+ var macro=scalpRes.macro;
+ function macroAgeText(sec){
+  if(sec==null)return "العمر غير معروف";
+  if(sec<120)return "العمر "+Math.round(sec)+" ثانية";
+  return "العمر "+Math.round(sec/60)+" دقيقة";
+ }
+ var macroHtml="<div style='margin-top:8px'><b>الماكرو تأكيدًا للسكالبينغ فقط: "
+  +macro.summary+"</b><div class='small'>لا يغيّر شروط الدخول ولا يمنع إشارة مكتملة عند التعارض.</div>"
+  +macro.items.map(function(x){
+   var voteTxt=x.status==="buy"?"يصوّت شراءً":x.status==="sell"?"يصوّت بيعًا"
+    :x.status==="neutral"?"متعادل":x.status==="stale"?"قديم — لا يصوّت":"غير متاح — لا يصوّت";
+   var decimals=x.symbol==="DXY"?3:3;
+   var changeTxt=x.change==null?"تغيّر آخر ساعة غير متاح"
+    :"تغيّر آخر ساعة "+(x.change>0?"+":"")+fmt(x.change,decimals)+(x.unit||"");
+   return "<div class='cond'><span>"+x.label+": "
+    +(x.value==null?"—":fmt(x.value,decimals)+(x.unit||""))
+    +" | "+changeTxt+" | "+macroAgeText(x.ageSeconds)
+    +" | "+x.source+(x.note?" | "+x.note:"")+"</span><span class='"
+    +(x.vote>0?"yes":x.vote<0?"no":"")+"'>"+voteTxt+"</span></div>";
+  }).join("")+"</div>";
  $("scalpMode").innerHTML="<div class='fast scalp "+scalpCls+"'>"
   +"<h2>وضع السكالبينغ — تجربة بسجل منفصل</h2>"
   +"<div class='fword'>"+scalpWord+"</div>"
@@ -1748,6 +1898,7 @@ function render(fromTick){
   +(scalpLoc?"<div>المكان الأقرب: "+scalpLoc.label+" "
     +fmt(scalpLoc.bottom)+"–"+fmt(scalpLoc.top)
     +"<br>عائلات العوامل: "+familyTxt+"</div>":"")
+  +macroHtml
   +(scalpSignal?"<div class='grid' style='margin-top:8px'>"
     +[["الدخول",fmt(scalpRes.entry)],["الستوب",fmt(scalpRes.stop)],
       ["الهدف الأول",fmt(scalpRes.target)],
@@ -1985,11 +2136,12 @@ function render(fromTick){
    +"، دخول "+fmt(x.entry)+"، ستوب "+fmt(x.stop)+"، هدف "+fmt(x.target)
    +" — <b>"+(statusTxt[x.status]||x.status)+"</b>"
    +(x.location?"<br>المكان: "+x.location:"")
+   +(x.macro&&x.macro.summary?"<br>الماكرو وقت الإشارة: "+x.macro.summary:"")
    +"<br>أقصى حركة لصالحها "+fmt(x.maxFav||0)+" وضدها "+fmt(x.maxAdv||0)+"</div>";}).join("")
   :"<div class='small'>لا إشارات سكالبينغ مسجلة بعد.</div>";
 }
 function cycle(){refreshQuote().then(render);}
-function cycleBars(){refreshBars().then(render);}
+function cycleBars(){refreshBars().then(render);refreshYields().then(function(){render(true);});}
 cycle();cycleBars();connectFeed();
 setInterval(function(){if(!feedLive)cycle();},20000);
 setInterval(cycleBars,60000);
