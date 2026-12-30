@@ -74,16 +74,32 @@ button.mini{width:auto;padding:7px 12px;font-size:13px;margin-top:6px}
 .fast-sell{border-color:var(--red)}.fast-sell .fword{color:#ff7b72}
 .fast-wait .fword{color:#ffd54d}.fast-grey{border-color:var(--grey)}.fast-grey .fword{color:#c7ced8}
 h2{font-size:17px;margin:0 0 10px}
+/* جدول عرض داكن مضغوط لكل وضع — شكل فقط، بلا تغيير أي حساب أو قاعدة */
+.mode-table{margin-top:10px;border:1px solid #465364;border-radius:8px;overflow:hidden;background:#0d1218;text-align:right}
+.mode-table .mt-head{display:grid;grid-template-columns:42% 58%;background:#1d2733;font-weight:800}
+.mode-table .mt-row{display:grid;grid-template-columns:42% 58%;border-top:1px solid #2b3542}
+.mode-table .mt-label,.mode-table .mt-value{padding:7px 9px;line-height:1.55;min-width:0;overflow-wrap:anywhere}
+.mode-table .mt-label{color:#c7d0dc;background:#151d27;font-weight:700}
+.mode-table .mt-value{font-weight:700}
+.mode-table .mt-buy{background:#123d24;color:#5ee38d}
+.mode-table .mt-sell{background:#4a171b;color:#ff8a80}
+.mode-table .mt-wait{background:#3a2d0d;color:#ffd54d}
+.mode-table .mt-grey{background:#252b33;color:#c7ced8}
+.mode-table .mt-conf{font-weight:600}
+.mode-table .mt-cond{display:flex;gap:7px;align-items:flex-start;padding:3px 0}
+.mode-table .mt-mark{font-weight:900;flex:0 0 auto}
+.mode-table .mt-note{color:var(--mut);font-size:13px;font-weight:600}
 </style>
 </head>
 <body>
 <h1>برنامج إشارة الذهب</h1>
-<div class="sub">نسخة مستقلة احتياطية — تعمل من متصفح الموبايل بلا Muse. تنبيه وعرض فقط، لا تنفيذ صفقات. نسخة السكالبينغ والماكرو 2026-12-30 — جدران خيارات مدمجة، بيانات 2026-12-28 (ليست لحظية).</div>
+<div class="sub">نسخة مستقلة احتياطية — تعمل من متصفح الموبايل بلا Muse. تنبيه وعرض فقط، لا تنفيذ صفقات. نسخة جدول العرض والسكالبينغ والماكرو 2026-12-30 — تغيير شكل وطريقة عرض فقط بلا تغيير المعطيات أو القواعد — جدران خيارات مدمجة، بيانات 2026-12-28 (ليست لحظية).</div>
 
 <div class="card">
   <div class="statusline"><b id="price">—</b> | <span id="meta">جارٍ الجلب…</span><br><span id="decision">جارٍ الجلب…</span></div>
   <div id="zoneAlert"></div>
   <div id="sessionPlan"></div>
+  <div id="originalMode"></div>
   <div id="fastMode"></div>
   <div id="scalpMode"></div>
   <div class="grid" id="signalBox" style="margin-top:10px"></div>
@@ -143,7 +159,7 @@ h2{font-size:17px;margin:0 0 10px}
 مجموعتان مختلفتان بلا عامل مكرر: «المناطق والمستويات» فيها مناطق Order Block/FVG والالتقاء وكاماريلا وفيبوناتشي وجدران الخيارات، و«القيمة والزخم» فيها VWAP وPOC وVAH/VAL وCVD والانحياز والدولار؛ المجموعتان لا تغيّران قرار الإشارة 4/5، وتعارضهما يعني الانتظار. الإشارة عند إغلاق شمعة إعادة الاختبار،
 وسعر التنفيذ والسبريد على منصتك مسؤوليتك.
 لا لوت ولا نسبة مخاطرة محسوبة هنا.
-وضع «الخطة أولًا» افتراضيًا: الشاشة الأولى بطاقة خطة الجلسة بسيناريو شراء وسيناريو بيع مشروطين وحالة كل منهما، وتنبيه واحد عند دخول السعر منطقة الخطة، والتفاصيل مطوية تحت زر «التفاصيل». سجل النتائج يُحفظ على الجهاز ويتابع الإشارات الكاملة والإعدادات القريبة 3/5 حتى الهدف أو الستوب أو الانتهاء، مع عدّاد 20 إعدادًا.
+وضع «الخطة أولًا» افتراضيًا: الشاشة الأولى بطاقة خطة الجلسة بسيناريو شراء وسيناريو بيع مشروطين وحالة كل منهما، وتنبيه واحد عند دخول السعر منطقة الخطة، والتفاصيل مطوية تحت زر «التفاصيل». بعدها جدول عرض داكن مضغوط لكل وضع (الخطة الأصلية والوضع السريع والسكالبينغ) يعرض Structure وHTF Bias وSetup وBest side مع نقاط الشروط المتوفرة وConfluences بعلامة صح/خطأ وSession وPosition، وأرقام Entry/Stop/Target فقط عند اكتمال إشارة وتُخفى وقت «استنى»؛ الجدول تغيير شكل وطريقة عرض فقط، بلا تغيير أي معطيات أو مصادر أو حسابات أو شروط دخول، ولا يستورد إشارات SMC Map. سجل النتائج يُحفظ على الجهاز ويتابع الإشارات الكاملة والإعدادات القريبة 3/5 حتى الهدف أو الستوب أو الانتهاء، مع عدّاد 20 إعدادًا.
 الوضع السريع (أضيف 2026-12-27) تجربة مستقلة أسفل خطة الجلسة بسجل منفصل
 وعدّاد 20، ولا يغيّر الخطة الأصلية ولا شروط 4/5 ولا سجلها. شراء سريع عند
 اكتمال ثلاثة على آخر شمعة M5 مغلقة: إغلاقها فوق POC التقريبي والسعر فوق
@@ -1348,6 +1364,50 @@ var API="https://biquote.io/api";
 var state={quote:null,m1:[],m5:[],m15:[],h1:[],h4:[],d1:[],dxy:null,dxyBars:[],yields:{},news:[],err:""};
 function $(id){return document.getElementById(id);}
 function fmt(x,d){return x==null||isNaN(x)?"—":Number(x).toFixed(d==null?2:d);}
+/* ===== جدول العرض فقط: يقرأ نتائج الأوضاع الحالية ولا يغيّر أي حساب ===== */
+function escHtml(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){
+ return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function dirWord(dir){return dir>0?"شراء":dir<0?"بيع":"متعادل";}
+function biasWord(dir){return dir>0?"صاعد":dir<0?"هابط":"مختلط";}
+function dirClass(dir){return dir>0?"mt-buy":dir<0?"mt-sell":"mt-grey";}
+function positionText(entries){
+ var open=(entries||[]).filter(function(x){return x&&x.type!=="near"&&x.status==="open";})[0];
+ return open?"إشارة مفتوحة: "+(open.dir==="buy"?"شراء":"بيع"):"Flat — لا صفقة مسجلة مفتوحة";
+}
+function modeTableHtml(o){
+ function row(label,value,cls){
+  return "<div class='mt-row'><div class='mt-label'>"+escHtml(label)+"</div>"
+   +"<div class='mt-value "+(cls||"")+"'>"+escHtml(value)+"</div></div>";
+ }
+ var condHtml=(o.conds&&o.conds.length)?o.conds.map(function(c){
+  return "<div class='mt-cond'><span class='mt-mark "+(c.ok?"yes":"no")+"'>"
+   +(c.ok?"✓":"✗")+"</span><span>"+escHtml(c.name)+"</span></div>";
+ }).join(""):"<div class='mt-note'>لا شروط محسوبة بعد — "+escHtml(o.why||"بانتظار البيانات")+"</div>";
+ if(o.extraHtml)condHtml+=o.extraHtml;
+ var html="<div class='mode-table' aria-label='"+escHtml(o.title)+"'>"
+  +"<div class='mt-head'><div class='mt-label'>"+escHtml(o.title)+"</div>"
+  +"<div class='mt-value'>XAUUSD</div></div>"
+  +row("Structure",o.structure,dirClass(o.structureDir))
+  +row("HTF Bias",o.htfBias,dirClass(o.htfDir))
+  +row("Setup",o.setup,o.setupClass)
+  +row("Best side",o.bestSide,dirClass(o.bestDir))
+  +"<div class='mt-row'><div class='mt-label'>Confluences</div>"
+  +"<div class='mt-value mt-conf'>"+condHtml+"</div></div>"
+  +row("Session",o.session,o.inKillzone?"mt-wait":"mt-grey")
+  +row("Position",o.position,o.positionDir?dirClass(o.positionDir):"mt-grey");
+ if(o.signal){
+  html+=row("Entry",fmt(o.entry),dirClass(o.bestDir))
+   +row("Stop",fmt(o.stop),"mt-sell")
+   +row("Target",fmt(o.target),"mt-buy");
+  if(o.invalidation!=null)html+=row("Invalidation",fmt(o.invalidation),"mt-grey");
+  if(o.ratio!=null)html+=row(o.ratioLabel||"نسبة الهدف للستوب",fmt(o.ratio),"mt-grey");
+ }else{
+  html+=row("Entry","— مخفي حتى اكتمال الإشارة","mt-grey")
+   +row("Stop","— مخفي حتى اكتمال الإشارة","mt-grey")
+   +row("Target","— مخفي حتى اكتمال الإشارة","mt-grey");
+ }
+ return html+"</div>";
+}
 function syriaParts(date){var p=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Damascus",
  year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(date);
  var o={};p.forEach(function(x){o[x.type]=x.value;});return o;}
@@ -1729,19 +1789,21 @@ function render(fromTick){
  var fastSignal=fastRes.decision==="fast-buy"||fastRes.decision==="fast-sell";
  $("fastMode").innerHTML="<div class='fast "+fastCls+"'>"
   +"<h2>الوضع السريع — تجربة بسجل منفصل</h2>"
-  +"<div class='fword'>"+fastWord+"</div>"
-  +"<div>"+fastRes.why+"</div>"
-  +(fastRes.conds.length?fastRes.conds.map(function(c){
-    return "<div class='cond'><span>"+c.name+"</span><span class='"
-     +(c.ok?"yes":"no")+"'>"+(c.ok?"نعم":"لا")+"</span></div>";}).join(""):"")
+  +modeTableHtml({title:"الوضع السريع",structure:biasWord(bias),structureDir:bias,
+   htfBias:"H4 "+biasWord(biasH4)+" / H1 "+biasWord(biasH1),htfDir:bias,
+   setup:fastWord,setupClass:fastSignal?dirClass(fastRes.dir)
+    :(fastRes.decision==="closed"||fastRes.decision==="cancelled")?"mt-grey":"mt-wait",
+   bestSide:dirWord(fastRes.dir)+" — شروط "+fastRes.score+"/3",bestDir:fastRes.dir,
+   conds:fastRes.conds,why:fastRes.why,
+   session:session+(inK?" — داخل Killzone":" — خارج Killzone"),inKillzone:inK,
+   position:positionText(fastLog),
+   positionDir:(fastLog.filter(function(x){return x.status==="open";})[0]||{}).dir==="buy"?1
+    :(fastLog.filter(function(x){return x.status==="open";})[0]||{}).dir==="sell"?-1:0,
+   signal:fastSignal,entry:fastRes.entry,stop:fastRes.stop,target:fastRes.target,
+   invalidation:fastRes.invalidation,ratio:fastRes.ratio})
+  +"<div>"+escHtml(fastRes.why)+"</div>"
   +(!fastSignal&&fastRes.missing.length
-    ?"<div>الناقص: "+fastRes.missing.join("، ")+"</div>":"")
-  +(fastSignal?"<div class='grid' style='margin-top:8px'>"
-    +[["الدخول",fmt(fastRes.entry)],["الستوب",fmt(fastRes.stop)],
-      ["الهدف الأول",fmt(fastRes.target)],
-      ["نسبة الهدف للستوب",fmt(fastRes.ratio)]].map(function(x){
-      return "<div class='kv'><div class='k'>"+x[0]+"</div><div class='v'>"
-       +x[1]+"</div></div>";}).join("")+"</div>":"")
+    ?"<div>الناقص: "+escHtml(fastRes.missing.join("، "))+"</div>":"")
   +"<div class='small'>POC وCVD تقريبيان من Tick Volume. قرار مستقل عن القرار الكبير، "
   +"ولا يغيّر الخطة الأصلية ولا شروط 4/5. سجل سريع منفصل: "
   +Math.min(fastStats.total,20)+" من 20 — هدف "+fastStats.target
@@ -1870,40 +1932,51 @@ function render(fromTick){
   if(sec<120)return "العمر "+Math.round(sec)+" ثانية";
   return "العمر "+Math.round(sec/60)+" دقيقة";
  }
- var macroHtml="<div style='margin-top:8px'><b>الماكرو تأكيدًا للسكالبينغ فقط: "
-  +macro.summary+"</b><div class='small'>لا يغيّر شروط الدخول ولا يمنع إشارة مكتملة عند التعارض.</div>"
+ var macroHtml="<div class='mt-cond'><span class='mt-mark "
+  +(macro.relation==="with"?"yes":macro.relation==="against"?"no":"")+"'>"
+  +(macro.relation==="with"?"✓":macro.relation==="against"?"✗":"—")+"</span><span><b>"
+  +"الماكرو تأكيدًا للسكالبينغ فقط: "+escHtml(macro.summary)+"</b>"
+  +"<br><span class='mt-note'>لا يغيّر شروط الدخول ولا يمنع إشارة مكتملة عند التعارض.</span></span></div>"
   +macro.items.map(function(x){
    var voteTxt=x.status==="buy"?"يصوّت شراءً":x.status==="sell"?"يصوّت بيعًا"
     :x.status==="neutral"?"متعادل":x.status==="stale"?"قديم — لا يصوّت":"غير متاح — لا يصوّت";
    var decimals=x.symbol==="DXY"?3:3;
    var changeTxt=x.change==null?"تغيّر آخر ساعة غير متاح"
     :"تغيّر آخر ساعة "+(x.change>0?"+":"")+fmt(x.change,decimals)+(x.unit||"");
-   return "<div class='cond'><span>"+x.label+": "
+   var mark=scalpRes.dir&&x.vote===scalpRes.dir?"✓":scalpRes.dir&&x.vote===-scalpRes.dir?"✗":"—";
+   return "<div class='mt-cond'><span class='mt-mark "
+    +(mark==="✓"?"yes":mark==="✗"?"no":"")+"'>"+mark+"</span><span>"
+    +escHtml(x.label)+": "
     +(x.value==null?"—":fmt(x.value,decimals)+(x.unit||""))
-    +" | "+changeTxt+" | "+macroAgeText(x.ageSeconds)
-    +" | "+x.source+(x.note?" | "+x.note:"")+"</span><span class='"
-    +(x.vote>0?"yes":x.vote<0?"no":"")+"'>"+voteTxt+"</span></div>";
-  }).join("")+"</div>";
+    +" | "+escHtml(changeTxt)+" | "+escHtml(macroAgeText(x.ageSeconds))
+    +" | "+escHtml(x.source)+(x.note?" | "+escHtml(x.note):"")
+    +" — <b>"+escHtml(voteTxt)+"</b></span></div>";
+  }).join("");
+ var scalpCondScore=scalpRes.conds.filter(function(c){return c.ok;}).length;
  $("scalpMode").innerHTML="<div class='fast scalp "+scalpCls+"'>"
   +"<h2>وضع السكالبينغ — تجربة بسجل منفصل</h2>"
-  +"<div class='fword'>"+scalpWord+"</div>"
-  +"<div>"+scalpRes.why+"</div>"
-  +(scalpRes.conds.length?scalpRes.conds.map(function(c){
-    return "<div class='cond'><span>"+c.name+"</span><span class='"
-     +(c.ok?"yes":"no")+"'>"+(c.ok?"نعم":"لا")+"</span></div>";}).join(""):"")
+  +modeTableHtml({title:"وضع السكالبينغ",
+   structure:"اتجاه M5 "+dirWord(scalpRes.dir)+" — أصوات الاتجاه "+scalpRes.score+"/3",
+   structureDir:scalpRes.dir,
+   htfBias:"H4 "+biasWord(biasH4)+" / H1 "+biasWord(biasH1),htfDir:bias,
+   setup:scalpWord,setupClass:scalpSignal?dirClass(scalpRes.dir)
+    :(scalpRes.decision==="closed"||scalpRes.decision==="cancelled")?"mt-grey":"mt-wait",
+   bestSide:dirWord(scalpRes.dir)+" — شروط "+scalpCondScore+"/4",bestDir:scalpRes.dir,
+   conds:scalpRes.conds,extraHtml:macroHtml,why:scalpRes.why,
+   session:session+(inK?" — داخل Killzone":" — خارج Killzone"),inKillzone:inK,
+   position:positionText(scalpLog),
+   positionDir:(scalpLog.filter(function(x){return x.status==="open";})[0]||{}).dir==="buy"?1
+    :(scalpLog.filter(function(x){return x.status==="open";})[0]||{}).dir==="sell"?-1:0,
+   signal:scalpSignal,entry:scalpRes.entry,stop:scalpRes.stop,target:scalpRes.target,
+   invalidation:scalpRes.invalidation,ratio:scalpRes.ratio,
+   ratioLabel:"النسبة الصافية بعد السبريد"})
+  +"<div>"+escHtml(scalpRes.why)+"</div>"
   +(!scalpSignal&&scalpRes.missing.length
-    ?"<div>الناقص: "+scalpRes.missing.join("، ")+"</div>":"")
-  +(scalpLoc?"<div>المكان الأقرب: "+scalpLoc.label+" "
+    ?"<div>الناقص: "+escHtml(scalpRes.missing.join("، "))+"</div>":"")
+  +(scalpLoc?"<div>المكان الأقرب: "+escHtml(scalpLoc.label)+" "
     +fmt(scalpLoc.bottom)+"–"+fmt(scalpLoc.top)
-    +"<br>عائلات العوامل: "+familyTxt+"</div>":"")
-  +macroHtml
-  +(scalpSignal?"<div class='grid' style='margin-top:8px'>"
-    +[["الدخول",fmt(scalpRes.entry)],["الستوب",fmt(scalpRes.stop)],
-      ["الهدف الأول",fmt(scalpRes.target)],
-      ["النسبة الصافية بعد السبريد",fmt(scalpRes.ratio)]].map(function(x){
-      return "<div class='kv'><div class='k'>"+x[0]+"</div><div class='v'>"
-       +x[1]+"</div></div>";}).join("")+"</div>"
-    +"<div>حاجز الهدف: "+(scalpRes.targetLabel||"—")+"</div>":"")
+    +"<br>عائلات العوامل: "+escHtml(familyTxt)+"</div>":"")
+  +(scalpSignal?"<div>حاجز الهدف: "+escHtml(scalpRes.targetLabel||"—")+"</div>":"")
   +"<div class='small'>EMA50/EMA100 M5: "+fmt(ema50M5)+" / "+fmt(ema100M5)
   +" | كاماريلا من شمعة يومية مغلقة: "+(camDate||"غير متاحة")
   +" | فيبوناتشي H1: "+(fib?fmt(fib.f382)+" / "+fmt(fib.f50)+" / "+fmt(fib.f618)
@@ -2021,12 +2094,22 @@ function render(fromTick){
   invalidation:nearInvalidation,expiresAt:outcomeExpiry(Date.now()),
   expireOnClosed:!IS_BTC});
  if(upd.changed){log=upd.log;saveJSON(LOG_KEY,log);}
- if(res.decision==="buy"||res.decision==="sell"){
-  $("signalBox").innerHTML=[["الدخول",fmt(res.entry)],["الستوب",fmt(res.stop)],
-   ["الهدف الأول",fmt(res.target)],["الإلغاء وراء",fmt(res.invalidation)],
-   ["نسبة الهدف للستوب",fmt(res.ratio)]].map(function(x){
-   return "<div class='kv'><div class='k'>"+x[0]+"</div><div class='v'>"+x[1]+"</div></div>";}).join("");
- }else $("signalBox").innerHTML="";
+ var originalSignal=res.decision==="buy"||res.decision==="sell";
+ var originalBestDir=res.dir||res.watchDir||0;
+ $("originalMode").innerHTML="<h2 style='margin-top:12px'>الخطة الأصلية — جدول العرض</h2>"
+  +modeTableHtml({title:"الخطة الأصلية",structure:biasWord(bias),structureDir:bias,
+   htfBias:"H4 "+biasWord(biasH4)+" / H1 "+biasWord(biasH1),htfDir:bias,
+   setup:word,setupClass:originalSignal?dirClass(res.dir)
+    :(res.decision==="closed"||res.decision==="cancelled")?"mt-grey":"mt-wait",
+   bestSide:dirWord(originalBestDir)+" — شروط "+res.score+"/5",bestDir:originalBestDir,
+   conds:res.conds,why:res.why,
+   session:session+(inK?" — داخل Killzone":" — خارج Killzone"),inKillzone:inK,
+   position:positionText(log),
+   positionDir:(log.filter(function(x){return x.type!=="near"&&x.status==="open";})[0]||{}).dir==="buy"?1
+    :(log.filter(function(x){return x.type!=="near"&&x.status==="open";})[0]||{}).dir==="sell"?-1:0,
+   signal:originalSignal,entry:res.entry,stop:res.stop,target:res.target,
+   invalidation:res.invalidation,ratio:res.ratio});
+ $("signalBox").innerHTML="";
  $("conds").innerHTML=res.conds.length?res.conds.map(function(c){
   return "<div class='cond'><span>"+c.name+"</span><span class='"+(c.ok?"yes":"no")+"'>"
    +(c.ok?"نعم":"لا")+"</span></div>";}).join("")
