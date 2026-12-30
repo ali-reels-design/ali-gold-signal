@@ -1513,8 +1513,10 @@ function connectFeed(){
   var wait=Math.min(30000,2000*Math.pow(2,feedRetry++));
   setTimeout(connectFeed,wait);});
 }
-/* عوائد US10Y/US2Y ليست في biquote. البديل CNBC/Tradeweb عبر JSONP حتى
-   يعمل من متصفح الصفحة بلا مفتاح؛ قد يتأخر، وعمره يظهر ولا يصوّت بعد
+/* عوائد US10Y/US2Y ليست في biquote. CNBC/Tradeweb يرد JSON مباشرة
+   مع Access-Control-Allow-Origin: *، فيُجلب بـfetch من صفحة GitHub Pages
+   بلا مفتاح. لا تستعمل JSONP هنا: الخدمة تتجاهل callback وترد JSON،
+   فلا يُستدعى callback أبدًا. قد يتأخر السعر، وعمره يظهر ولا يصوّت بعد
    30 دقيقة. تغيّر آخر ساعة من عينات محفوظة على الجهاز، لا من تغيّر اليوم. */
 function parseCnbcNumber(v){
  if(v==null)return null;
@@ -1522,51 +1524,47 @@ function parseCnbcNumber(v){
  return isFinite(n)?n:null;
 }
 function refreshYields(){
- return new Promise(function(resolve){
-  var cb="goldMacroCnbc"+Date.now()+Math.floor(Math.random()*1000000);
-  var script=document.createElement("script"),done=false;
-  var timer=setTimeout(function(){finish(null);},8000);
-  function finish(data){
-   if(done)return;done=true;clearTimeout(timer);
-   try{delete window[cb];}catch(e){window[cb]=undefined;}
-   if(script.parentNode)script.parentNode.removeChild(script);
-   if(data){
-    var quotes=data.FormattedQuoteResult&&data.FormattedQuoteResult.FormattedQuote;
-    if(quotes&&!Array.isArray(quotes))quotes=[quotes];
-    var samples=loadJSON("goldMacroYieldSamples",{});
-    var now=Date.now();
-    (quotes||[]).forEach(function(q){
-     if(!q||(q.symbol!=="US10Y"&&q.symbol!=="US2Y"))return;
-     var value=parseCnbcNumber(q.last);
-     if(value==null)return;
-     var quoteMs=q.last_time?new Date(q.last_time).getTime():NaN;
-     if(!isFinite(quoteMs))quoteMs=now;
-     var arr=Array.isArray(samples[q.symbol])?samples[q.symbol]:[];
-     arr=arr.filter(function(s){return s&&isFinite(s.t)&&isFinite(s.v)
-      &&quoteMs-s.t<=90*60000&&s.t<=quoteMs+60000;});
-     if(!arr.length||Math.abs(quoteMs-arr[arr.length-1].t)>=50000)
-      arr.push({t:quoteMs,v:value});
-     samples[q.symbol]=arr;
-     var baseline=null,best=Infinity;
-     arr.forEach(function(s){
-      var mins=(quoteMs-s.t)/60000;
-      if(mins>=45&&mins<=75&&Math.abs(mins-60)<best){best=Math.abs(mins-60);baseline=s;}
-     });
-     state.yields[q.symbol]={value:value,
-      change:baseline?value-baseline.v:null,
-      quoteTime:quoteMs,fetchedAt:now,source:"CNBC/Tradeweb",
-      note:baseline?null:"بانتظار عينة قبل ساعة على الجهاز"};
+ var url="https://quote.cnbc.com/quote-html-webservice/quote.htm"
+  +"?symbols=US10Y%7CUS2Y&requestMethod=quick&noform=1&exthrs=1"
+  +"&partnerId=2&fund=1&output=json";
+ var controller=typeof AbortController!=="undefined"?new AbortController():null;
+ var timer=controller?setTimeout(function(){controller.abort();},8000):null;
+ return fetch(url,{cache:"no-store",signal:controller?controller.signal:undefined})
+  .then(function(r){if(!r.ok)throw new Error("CNBC "+r.status);return r.json();})
+  .then(function(data){
+   var quotes=data&&data.QuickQuoteResult&&data.QuickQuoteResult.QuickQuote;
+   if(quotes&&!Array.isArray(quotes))quotes=[quotes];
+   var samples=loadJSON("goldMacroYieldSamples",{});
+   var now=Date.now(),seen={};
+   (quotes||[]).forEach(function(q){
+    if(!q||(q.symbol!=="US10Y"&&q.symbol!=="US2Y"))return;
+    var value=parseCnbcNumber(q.last);
+    if(value==null)return;
+    seen[q.symbol]=true;
+    var quoteMs=q.last_time?new Date(q.last_time).getTime():NaN;
+    if(!isFinite(quoteMs)&&q.last_time_msec)quoteMs=Number(q.last_time_msec);
+    if(!isFinite(quoteMs))quoteMs=now;
+    var arr=Array.isArray(samples[q.symbol])?samples[q.symbol]:[];
+    arr=arr.filter(function(x){return x&&isFinite(x.t)&&isFinite(x.v)
+     &&quoteMs-x.t<=90*60000&&x.t<=quoteMs+60000;});
+    if(!arr.length||Math.abs(quoteMs-arr[arr.length-1].t)>=50000)
+     arr.push({t:quoteMs,v:value});
+    samples[q.symbol]=arr;
+    var baseline=null,best=Infinity;
+    arr.forEach(function(x){
+     var mins=(quoteMs-x.t)/60000;
+     if(mins>=45&&mins<=75&&Math.abs(mins-60)<best){best=Math.abs(mins-60);baseline=x;}
     });
-    saveJSON("goldMacroYieldSamples",samples);
-   }
-   resolve();
-  }
-  window[cb]=function(data){finish(data);};
-  script.onerror=function(){finish(null);};
-  script.src="https://quote.cnbc.com/quote-html-webservice/quote.htm?symbols=US10Y%7CUS2Y"
-   +"&requestMethod=quick&noform=1&exthrs=1&partnerId=2&fund=1&output=jsonp&callback="+cb;
-  document.head.appendChild(script);
- });
+    state.yields[q.symbol]={value:value,
+     change:baseline?value-baseline.v:null,
+     quoteTime:quoteMs,fetchedAt:now,source:"CNBC/Tradeweb",
+     note:baseline?"قد يتأخر":"بانتظار عينة قبل ساعة على الجهاز — قد يتأخر"};
+   });
+   saveJSON("goldMacroYieldSamples",samples);
+   return seen;
+  })
+  .catch(function(){return {};})
+  .then(function(seen){if(timer)clearTimeout(timer);return seen;});
 }
 function refreshBars(){
  var jobs=[["m1","XAUUSD","1m",240],["m5","XAUUSD","5m",288],["m15","XAUUSD","15m",192],["h1","XAUUSD","1h",168],
